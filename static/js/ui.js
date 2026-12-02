@@ -408,6 +408,8 @@ class UIManager {
 
   /**
    * Create a table cell whose content is always treated as plain text.
+   * Cells hold formulas, numbers and IDs, so browser translation is switched off
+   * for them (short symbols such as "In" or "No" would be read as English words).
    * @param {string} text - Cell text.
    * @param {string} [className] - Optional CSS class list.
    * @returns {HTMLTableCellElement} The new cell.
@@ -415,6 +417,7 @@ class UIManager {
   createCell(text, className) {
     const td = document.createElement('td');
     if (className) td.className = className;
+    td.translate = false;
     td.textContent = text;
     return td;
   }
@@ -441,6 +444,7 @@ class UIManager {
   createEntryIdCell(entryId) {
     const td = document.createElement('td');
     td.className = 'entry-id-cell';
+    td.translate = false;
     const cleanId = cleanMpId(entryId);
 
     if (!/^(mp|mvc)-\d+$/.test(cleanId || '')) {
