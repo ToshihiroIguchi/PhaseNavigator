@@ -164,3 +164,13 @@ def test_server_page_is_unchanged_by_the_static_templates():
     assert 'src="/vendor/plotly.min.js' in html
     assert "data-edition" not in html
     assert "pyodide" not in html.lower()
+
+
+def test_plot_and_formula_input_are_not_translated(built):
+    """Browser translation would make the Plotly SVG text vanish, so both editions opt out."""
+    server_html = TestClient(app).get("/").text
+    static_html = (built[0] / "index.html").read_text(encoding="utf-8")
+
+    for html in (server_html, static_html):
+        assert 'id="plot" class="notranslate" translate="no"' in html
+        assert 'placeholder="Fe2O3, Al2O3, SiO2"\n      translate="no"' in html
