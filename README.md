@@ -10,20 +10,20 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-Framework-green?logo=fastapi)](https://fastapi.tiangolo.com)
 [![Materials Project](https://img.shields.io/badge/Materials_Project-API-orange)](https://materialsproject.org)
 
-## ✨ Key Features
+## Key Features
 
-- ⚡ **Fast Performance**: Direct query to Materials Project with on-the-fly Plotly rendering
-- 🔐 **Secure API Storage**: Cryptographically secure API key storage in browser using AES-GCM (256-bit) and IndexedDB
-- 🌡️ **Temperature Control**: Support for 0 K or finite temperature (300–2000 K) calculations
-- ⚙️ **Energy Cutoff**: Customizable energy cutoff for unstable phases visualization
-- 📱 **Responsive Design**: Mobile-friendly interface with optimized layouts
-- 📊 **Interactive Plots**: Fully interactive phase diagrams with zoom, pan, and hover
-- 🔄 **Progress Tracking**: Real-time progress indicators during diagram generation
-- 💾 **Smart Defaults**: Automatic form filling and parameter memory
-- 🚫 **No Page Navigation**: Seamless single-page application with AJAX-based diagram generation
-- 🛡️ **Robust Error Handling**: Comprehensive validation and user-friendly error messages
+- **Fast Performance**: Direct query to Materials Project with on-the-fly Plotly rendering
+- **Secure API Storage**: Cryptographically secure API key storage in browser using AES-GCM (256-bit) and IndexedDB
+- **Temperature Control**: Support for 0 K or finite temperature (300–2000 K) calculations
+- **Energy Cutoff**: Customizable energy cutoff for unstable phases visualization
+- **Responsive Design**: Mobile-friendly interface with optimized layouts
+- **Interactive Plots**: Fully interactive phase diagrams with zoom, pan, and hover
+- **Progress Tracking**: Real-time progress indicators during diagram generation
+- **Smart Defaults**: Automatic form filling and parameter memory
+- **No Page Navigation**: Seamless single-page application with AJAX-based diagram generation
+- **Robust Error Handling**: Comprehensive validation and user-friendly error messages
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Local Installation (virtual environment)
 
@@ -33,10 +33,33 @@ a system-wide install almost always carries different (older) versions of
 `fastapi` / `pymatgen` and leads to import errors such as
 `ModuleNotFoundError: No module named 'mp_api'`.
 
+#### Installation at a glance
+
+| Step | Task | Frequency |
+|------|------|-----------|
+| 1 | Install Python 3.11 or newer (and Git, or use a ZIP download) | Once |
+| 2 | Get the source code | Once |
+| 3 | Run the setup script: creates `./venv` and installs all dependencies | Once (re-run after updates) |
+| 4 | Run the start script | Every time |
+| 5 | Open <http://localhost:8000> in a browser | Every time |
+
+Notes before you begin:
+
+- An internet connection is needed during setup. Large scientific libraries
+  (`numpy`, `scipy`, `pymatgen`, and others) are downloaded, so setup takes several
+  minutes and may look idle for a while.
+- The first start after setup can take 15 seconds or more, because Python compiles
+  the libraries on first use. Later starts are faster.
+- A Materials Project API key is needed to generate diagrams (see [Usage](#usage));
+  it is not needed to install or start the application.
+- The setup script can be run again safely: it reuses `./venv` and updates the
+  installed libraries.
+
 #### Prerequisites
 
 **Python 3.11 or newer is required** (`pymatgen`, `mp-api`, and `emmet-core` no
-longer support Python 3.10).
+longer support Python 3.10). Check your version with `python --version`
+(`python3 --version` on Linux and macOS).
 
 ```bash
 # Ubuntu/Debian
@@ -89,6 +112,173 @@ cd PhaseNavigator
 The application is then available at <http://localhost:8000>.
 Set `HOST` or `PORT` before calling the run script to change the bind address.
 
+If PowerShell refuses to run the scripts with `running scripts is disabled on this
+system`, allow them for a single invocation instead of changing any system setting:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+#### Linux / macOS: step-by-step
+
+**1. Check Python and Git.** Install them with the commands under
+[Prerequisites](#prerequisites) if needed.
+
+```bash
+python3 --version     # must be 3.11 or newer
+git --version
+```
+
+**2. Get the source code.**
+
+```bash
+git clone https://github.com/ToshihiroIguchi/PhaseNavigator.git
+cd PhaseNavigator
+```
+
+**3. Create the virtual environment and install dependencies** (once; several
+minutes). To use a specific interpreter, set `PYTHON_BIN`, for example
+`PYTHON_BIN=python3.13 ./setup.sh`.
+
+```bash
+./setup.sh
+```
+
+If the script is not executable, run `bash setup.sh` instead. Wait for the `Done.`
+message. To verify the installation:
+
+```bash
+venv/bin/python -c "import fastapi, pymatgen; print('OK')"
+```
+
+**4. Start the application.** Keep the terminal open while using it.
+
+```bash
+./run.sh
+```
+
+Startup is complete when `Uvicorn running on http://0.0.0.0:8000` appears.
+
+**5. Open the application.** Go to <http://localhost:8000> in a browser and follow
+[Usage](#usage). Stop the server with `Ctrl+C`.
+
+To start again later, run `cd PhaseNavigator && ./run.sh`. To update, run
+`git pull && ./setup.sh`.
+
+#### Windows Command Prompt: step-by-step
+
+This walkthrough uses only the Command Prompt (`cmd.exe`) and assumes no prior
+Python or PowerShell experience. Type each command without the prompt
+(`C:\...>`) and press Enter. The complete guide, including troubleshooting for
+every step, is in [docs/INSTALL_WINDOWS.md](docs/INSTALL_WINDOWS.md).
+
+**1. Open the Command Prompt.** Press the Windows key, type `cmd`, and press Enter.
+
+**2. Check Python.** Python 3.11 or newer is required.
+
+```bat
+python --version
+```
+
+If the version is lower than 3.11, the command is not recognized, or the
+Microsoft Store opens, install Python with either of the following. With the
+python.org installer, enable **Add python.exe to PATH** on the first screen.
+
+```bat
+winget install Python.Python.3.13
+```
+
+Then close the Command Prompt, open a new one (PATH changes apply only to new
+windows), and run `python --version` again.
+
+**3. Get the source code.** With Git (`winget install Git.Git` if
+`git --version` fails), or download the ZIP from the GitHub page (**Code**,
+then **Download ZIP**), extract it, and `cd` into the extracted folder.
+
+```bat
+mkdir %USERPROFILE%\python
+cd /d %USERPROFILE%\python
+git clone https://github.com/ToshihiroIguchi/PhaseNavigator.git
+cd PhaseNavigator
+```
+
+**4. Create the virtual environment and install dependencies** (once; takes
+several minutes because `numpy`, `scipy`, and `pymatgen` are downloaded). The
+setup script is written for PowerShell; this command starts it from the Command
+Prompt and allows only this one script to run, without changing any system setting.
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+Wait for `Done.` and the returning prompt. To verify the installation:
+
+```bat
+venv\Scripts\python.exe -c "import fastapi, pymatgen; print('OK')"
+```
+
+Without PowerShell, the equivalent manual commands are:
+
+```bat
+python -m venv venv
+venv\Scripts\python.exe -m pip install --upgrade pip
+venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+**5. Start the application** from the project folder. Keep the window open;
+closing it stops the server.
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+Startup is complete when `Uvicorn running on http://0.0.0.0:8000` appears. The
+first start can take 15 seconds or more; wait for that line before opening the
+browser. Without PowerShell:
+
+```bat
+venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**6. Open the application.** Go to <http://localhost:8000> in a browser and follow
+[Usage](#usage).
+
+**7. Stop the application.** Click the Command Prompt window, press `Ctrl+C`, and
+answer `Y` if asked `Terminate batch job (Y/N)?`.
+
+**Starting again later.** Only steps 5 to 7 are needed. If you opened a new
+window, change to the project folder first:
+
+```bat
+cd /d %USERPROFILE%\python\PhaseNavigator
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+**Firewall prompt.** On first start, Windows may ask whether to allow network
+access because the run script listens on all interfaces (`0.0.0.0`). For use on
+this computer only, select Cancel (or allow private networks only; never public
+networks), or listen on the local computer only:
+
+```bat
+set HOST=127.0.0.1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+**Changing the port.** If port 8000 is in use, run `set PORT=8001` before the run
+command and open `http://localhost:8001` instead. `set` applies only to the
+current window.
+
+**Common errors.**
+
+| Message | Remedy |
+|---------|--------|
+| `'python' is not recognized ...` | Install Python with "Add python.exe to PATH" enabled and reopen the Command Prompt |
+| `running scripts is disabled on this system` | Use the full `powershell -NoProfile -ExecutionPolicy Bypass -File ...` command shown above |
+| `Python 3.11+ is required, found 3.x` | Install a newer Python, run `rmdir /s /q venv`, and repeat step 4 |
+| `Virtual environment not found` | Step 4 was not completed, or the command ran in the wrong folder. `cd` to the project folder and repeat step 4 |
+| `only one usage of each socket address` | The port is in use. Choose another with `set PORT=...` |
+| Browser shows "This site can't be reached" | The server window was closed or has stopped. Start it again (step 5) |
+
 #### Working in the environment manually
 
 If you prefer to run commands yourself, activate the environment first so that
@@ -124,7 +314,7 @@ a Fortran toolchain and frequently fail to build on Windows, so they are opt-in:
 .\setup.ps1 -WithPmgAddons        # Windows
 ```
 
-## 📋 Usage
+## Usage
 
 1. **Get Materials Project API Key**: Sign up and get your free API key at [next-gen.materialsproject.org/api](https://next-gen.materialsproject.org/api)
 2. **Enter Chemical Formulas**: Input 2-4 chemical formulas separated by commas (e.g., `BaO, MgO, SiO2`). Full-width commas (`，`), ideographic commas (`、`) and semicolons (`;`, `；`) are also accepted. Spaces are **not** separators and are rejected inside a formula, because `Fe2O3 Al2O3` would otherwise be read as one compound.
@@ -143,9 +333,12 @@ a Fortran toolchain and frequently fail to build on Windows, so they are opt-in:
 - **Superconductors**: `Y2O3, BaCO3, CuO`
 - **Photovoltaics**: `CdTe, CdS, ZnS`
 
-## 🌐 Static Edition (no server, no API key)
+## Static Edition (no server, no API key)
 
 The same page can run without a server. The data is downloaded once with a script and the calculation runs in the browser through [Pyodide](https://pyodide.org/) (`phasecore/` uses only NumPy and SciPy). Visitors do not need an API key; only the person who downloads the data does.
+
+For complete, separate walkthroughs for the Windows Command Prompt and for PowerShell, see
+[docs/STATIC_EDITION_WINDOWS.md](docs/STATIC_EDITION_WINDOWS.md).
 
 All commands below run from the repository root with the project virtual environment's Python (`.\venv\Scripts\python.exe` on Windows, `venv/bin/python` on Linux/macOS; see section 1 of `CLAUDE.md`).
 
@@ -285,7 +478,7 @@ Two ways to let a limited group use the app without publishing the data. Neither
 - The static edition hands the data itself to the users. CC BY 4.0 allows this with attribution, but keep it to the group you intend and never include non-commercial (GNoME) data.
 - The server edition runs every calculation on the server; a quaternary system can take about a minute, so many simultaneous users will be slow. In the static edition every user's own computer calculates.
 
-## 🛠️ Technical Details
+## Technical Details
 
 ### Architecture
 - **Backend**: FastAPI with async support
@@ -358,13 +551,13 @@ The phase diagram generation follows these computational steps:
 - Strictly no server-side API key storage or environment variable fallbacks
 - Secure storage management with corruption detection
 
-## 📸 Screenshots
+## Screenshots
 
 <img src="sample.png" alt="Phase Navigator Interface" width="800">
 
 *Interactive phase diagram generation with real-time progress tracking and parameter display*
 
-## 🔧 Configuration
+## Configuration
 
 ### Environment Variables
 - `PORT`: Application port (default: 8000)
@@ -374,7 +567,7 @@ The phase diagram generation follows these computational steps:
 The Materials Project API key is **never** read from the environment or stored on the
 server. It is supplied by the browser through the `X-API-KEY` header on every request.
 
-## 📝 Requirements
+## Requirements
 
 - **Python 3.11+** with `venv` (3.10 and older are not supported by the current
   `pymatgen` / `mp-api` / `emmet-core` releases)
@@ -382,7 +575,7 @@ server. It is supplied by the browser through the `X-API-KEY` header on every re
 - **Modern web browser** with JavaScript enabled
 - **System dependencies** (for local installation): build-essential, gfortran, git, libblas-dev, liblapack-dev
 
-## 🤝 Contributing
+## Contributing
 
 Development conventions (language policy, virtual environment rules, coding and commit
 standards) are documented in [CLAUDE.md](CLAUDE.md). Please run `./test.sh` (or
@@ -394,7 +587,7 @@ standards) are documented in [CLAUDE.md](CLAUDE.md). Please run `./test.sh` (or
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## ⚖️ Legal & Disclaimers
+## Legal & Disclaimers
 
 ### License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
@@ -418,14 +611,14 @@ Users are responsible for:
 - Validating computational results through appropriate scientific methods
 - Ensuring compliance with their institution's data usage policies
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - [Materials Project](https://materialsproject.org) for providing the comprehensive materials database
 - [pymatgen](https://pymatgen.org) for materials analysis tools
 - [Plotly.js](https://plotly.com/javascript/) for interactive plotting capabilities
 - [FastAPI](https://fastapi.tiangolo.com) for the modern web framework
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Common Installation Issues
 
@@ -483,7 +676,7 @@ sudo yum groupinstall "Development Tools"
 sudo yum install gcc-gfortran git blas-devel lapack-devel
 ```
 
-## 📞 Support
+## Support
 
 If you encounter any issues or have questions:
 1. Check the [Issues](../../issues) page for known problems
