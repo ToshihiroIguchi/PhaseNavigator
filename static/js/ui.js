@@ -76,7 +76,7 @@ class UIManager {
       button.addEventListener('click', () => this.setTemperatureUnit(button.dataset.unit));
     });
     this.elements.tempSlider.addEventListener('input', () => this.syncTemperatureValues());
-    this.elements.tempInput.addEventListener('input', () => this.validateTemperatureInput());
+    this.elements.tempInput.addEventListener('input', () => this.previewTemperatureInput());
     this.elements.tempInput.addEventListener('blur', () => this.validateTemperatureInput());
     
     // API key management (not present in the static edition)
@@ -237,6 +237,9 @@ class UIManager {
     this.elements.tempSlider.min = newMin;
     this.elements.tempSlider.max = newMax;
     this.elements.tempSlider.step = step;
+    this.elements.tempInput.min = newMin;
+    this.elements.tempInput.max = newMax;
+    this.elements.tempInput.step = step;
     this.elements.tempInput.value = newValue;
     this.elements.tempSlider.value = newValue;
     
@@ -294,6 +297,26 @@ class UIManager {
     this.updateTemperatureConversion();
   }
 
+  /**
+   * Update the dependent values while the user is typing, without rewriting
+   * the field. Clamping here would turn the first digit of "1000" into the
+   * minimum value; the range is enforced on blur by validateTemperatureInput().
+   */
+  previewTemperatureInput() {
+    const typed = parseInt(this.elements.tempInput.value, 10);
+    if (Number.isNaN(typed)) return;
+    const min = this.isKelvin() ? 300 : 27;
+    const max = this.isKelvin() ? 2000 : 1727;
+    this.elements.tempSlider.value = Math.min(max, Math.max(min, typed));
+    if (this.elements.tempToggle.checked) {
+      this.elements.finalTempInput.value = this.getKelvinValue();
+    }
+    this.updateTemperatureConversion();
+  }
+
+  /**
+   * Clamp the typed temperature to the allowed range for the current unit.
+   */
   validateTemperatureInput() {
     const isKelvin = this.isKelvin();
     let value = this.elements.tempInput.value;
