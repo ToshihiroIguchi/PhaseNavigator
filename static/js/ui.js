@@ -98,7 +98,6 @@ class UIManager {
     this.tempUnit = 'K'; // Default is Kelvin
     this.elements.tempSlider.value = '300';
     this.elements.tempInput.value = '300';
-    this.updateTemperatureDisplay(true); // Kelvin display
     this.updateTemperatureConversion();
     this.updateUnitLabels(true); // Set initial active state
   }
@@ -203,7 +202,6 @@ class UIManager {
     this.tempUnit = unit === 'C' ? 'C' : 'K';
     const isKelvin = this.isKelvin();
     this.updateTemperatureInputs(isKelvin);
-    this.updateTemperatureDisplay(isKelvin);
     this.updateTemperatureConversion();
     this.updateUnitLabels(isKelvin);
   }
@@ -246,13 +244,6 @@ class UIManager {
     if (this.elements.tempToggle.checked) {
       this.elements.finalTempInput.value = this.getKelvinValue();
     }
-  }
-
-  updateTemperatureDisplay(isKelvin) {
-    const unit = isKelvin ? 'K' : '°C';
-    document.querySelectorAll('.temp-unit').forEach(el => {
-      el.textContent = unit;
-    });
   }
 
   /**

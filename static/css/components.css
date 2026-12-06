@@ -275,13 +275,6 @@ input::placeholder {
   accent-color: var(--primary-600);
 }
 
-.temp-unit {
-  min-width: 15px;
-  font-weight: 600;
-  color: var(--gray-700);
-  font-size: 0.75rem;
-}
-
 #temp-conversion {
   min-width: 56px;
   text-align: right;
