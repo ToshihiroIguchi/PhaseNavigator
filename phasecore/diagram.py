@@ -10,8 +10,10 @@ from .hull import CompoundHull
 from .plotting import build_figure
 
 # Functional names used by the UI and the matching Materials Project thermo types.
+# The mixed GGA/GGA+U/R2SCAN thermo type is left out on purpose: Materials Project
+# mixes the functionals per chemical system, so its entries from different systems
+# are on different energy scales and cannot share one convex hull.
 FUNCTIONAL_THERMO_TYPES: Dict[str, str] = {
-    "GGA_GGA_U_R2SCAN": "GGA_GGA+U_R2SCAN",
     "R2SCAN": "R2SCAN",
     "GGA_GGA_U": "GGA_GGA+U",
 }

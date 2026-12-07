@@ -42,10 +42,11 @@ from phasecore.entries import RECORD_FIELDS, SCHEMA_VERSION
 # under CC BY 4.0. Everything else, including "BY-NC", is excluded.
 ALLOWED_LICENSES = frozenset({"BY-C"})
 
-# Thermo types per UI functional, with the file each one is stored in.
+# Thermo types per UI functional, with the file each one is stored in. The mixed
+# GGA/GGA+U/R2SCAN thermo type is not downloaded: Materials Project mixes the
+# functionals per chemical system, so its entries cannot be pooled into one hull.
 DATASETS: Dict[str, Dict[str, str]] = {
     "GGA_GGA_U": {"thermo_type": "GGA_GGA+U", "file": "entries_gga_ggau.json.gz"},
-    "GGA_GGA_U_R2SCAN": {"thermo_type": "GGA_GGA+U_R2SCAN", "file": "entries_gga_ggau_r2scan.json.gz"},
     "R2SCAN": {"thermo_type": "R2SCAN", "file": "entries_r2scan.json.gz"},
 }
 

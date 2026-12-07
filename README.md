@@ -394,16 +394,16 @@ Options:
 |--------|---------|
 | `--elements Al,Fe,O` | Download these elements and all their subsystems (at most 9). A diagram can then only use these elements |
 | `--all` | Download every material (see the measurements below) |
-| `--functionals ...` | Limit to some of `GGA_GGA_U`, `GGA_GGA_U_R2SCAN`, `R2SCAN` (default: all three) |
+| `--functionals ...` | Limit to one of `GGA_GGA_U`, `R2SCAN` (default: both) |
 | `--out <dir>` | Output folder (default `static_site/data`) |
 | `--limit N` | Stop after N materials per thermo type (smoke tests) |
 
 The script writes one gzip file per thermo type plus `manifest.json` (retrieval date, database version, counts, SHA-256) into the output folder. Only materials with a CC BY 4.0 license are kept: GNoME and other non-commercial materials, and materials whose license cannot be determined, are left out.
 
-**Full download.** Measured on the 2026-09-28 database: `GGA_GGA_U` has about 152,000 entries (4.2 MB gzipped) and took about 55 minutes; `GGA_GGA_U_R2SCAN` has about 153,000 (4.5 MB); `R2SCAN` has about 37,000 (1.0 MB) because most of its materials are GNoME. The browser loads the data in a few seconds and a four-element system (Li-Fe-P-O) calculates in about 4 seconds on the first run (tens of milliseconds afterwards).
+**Full download.** Measured on the 2026-09-28 database: `GGA_GGA_U` has about 152,000 entries (4.2 MB gzipped) and took about 55 minutes; `R2SCAN` has about 37,000 (1.0 MB) because most of its materials are GNoME. The browser loads the data in a few seconds and a four-element system (Li-Fe-P-O) calculates in about 4 seconds on the first run (tens of milliseconds afterwards).
 
 - The manifest is written after each thermo type. Finished thermo types are kept when you run the script again with the same scope and database version (otherwise they are dropped, so snapshots are never mixed).
-- An interrupted thermo type starts over, so downloading them in separate runs (`--functionals GGA_GGA_U`, then `--functionals GGA_GGA_U_R2SCAN,R2SCAN`) is safer.
+- An interrupted thermo type starts over, so downloading them in separate runs (`--functionals GGA_GGA_U`, then `--functionals R2SCAN`) is safer.
 - To refresh the data later, run the script again; a new database version replaces the old files.
 
 ### Step 3: Build and serve the site

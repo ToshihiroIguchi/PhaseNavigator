@@ -89,13 +89,20 @@ class MaterialsProjectClient:
         """
         Map functional name to Materials Project thermo types.
 
-        The mixed option uses the single joint thermo type, so each material appears
-        once and all energies share one corrected scale. Requesting the GGA/GGA+U and
-        R2SCAN types separately would return the same material twice on different
-        energy scales.
+        The mixed GGA/GGA+U/R2SCAN thermo type is not supported: Materials Project
+        mixes the functionals per chemical system, so its entries from different
+        systems are on different energy scales and give wrong convex hulls.
+
+        Args:
+            functional: UI functional name (``"GGA_GGA_U"`` or ``"R2SCAN"``).
+
+        Returns:
+            The Materials Project thermo types to request.
+
+        Raises:
+            ValueError: If the functional is not supported.
         """
         functional_map = {
-            "GGA_GGA_U_R2SCAN": ["GGA_GGA+U_R2SCAN"],
             "R2SCAN": ["R2SCAN"],
             "GGA_GGA_U": ["GGA_GGA+U"]
         }

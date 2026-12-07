@@ -11,7 +11,7 @@ def test_diagram_request_validation():
         f=["Fe2O3", "Al2O3"],
         temp=0,
         e_cut=0.2,
-        functional="GGA_GGA_U_R2SCAN"
+        functional="GGA_GGA_U"
     )
     assert request.formulas == ["Fe2O3", "Al2O3"]
     assert request.temperature == 0
@@ -22,7 +22,7 @@ def test_diagram_request_validation():
             f=["Fe2O3", "Al2O3"],
             temp=2500,  # Too high
             e_cut=0.2,
-            functional="GGA_GGA_U_R2SCAN"
+            functional="GGA_GGA_U"
         )
     
     # Invalid functional
@@ -40,7 +40,7 @@ def test_diagram_request_validation():
             f=["Fe2O3"],  # Only one formula
             temp=0,
             e_cut=0.2,
-            functional="GGA_GGA_U_R2SCAN"
+            functional="GGA_GGA_U"
         )
 
 
@@ -97,7 +97,7 @@ def test_diagram_metadata_model():
         temperature=300,
         elements=["Fe", "O", "Al"],
         e_cut=0.2,
-        functional="GGA_GGA_U_R2SCAN",
+        functional="GGA_GGA_U",
         num_phases=5
     )
     
