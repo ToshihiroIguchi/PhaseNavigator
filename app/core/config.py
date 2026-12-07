@@ -20,7 +20,10 @@ class Settings(BaseSettings):
     
     # Phase Diagram
     default_functional: str = "GGA_GGA_U"
-    supported_functionals: List[str] = ["GGA_GGA_U_R2SCAN", "R2SCAN", "GGA_GGA_U"]
+    # The mixed GGA/GGA+U/R2SCAN thermo type is not offered: Materials Project computes
+    # its mixing per chemical system, so entries from different systems sit on
+    # different energy scales and cannot be pooled into one convex hull.
+    supported_functionals: List[str] = ["GGA_GGA_U", "R2SCAN"]
     
     # Temperature constraints
     min_temperature: int = 300

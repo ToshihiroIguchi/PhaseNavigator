@@ -121,8 +121,8 @@ thermo type and a `manifest.json` file:
 dir static_site\data
 ```
 
-The expected files are `entries_gga_ggau.json.gz`, `entries_gga_ggau_r2scan.json.gz`,
-`entries_r2scan.json.gz`, and `manifest.json`.
+The expected files are `entries_gga_ggau.json.gz`, `entries_r2scan.json.gz`, and
+`manifest.json`.
 
 #### Alternative: use a key file
 
@@ -142,7 +142,7 @@ command.
 
 | Option | Meaning |
 |--------|---------|
-| `--functionals GGA_GGA_U` | Download only some thermo types. Choose from `GGA_GGA_U`, `GGA_GGA_U_R2SCAN`, `R2SCAN` (comma-separated). The default is all three |
+| `--functionals GGA_GGA_U` | Download only some thermo types. Choose from `GGA_GGA_U`, `R2SCAN` (comma-separated). The default is both |
 | `--limit 100` | Stop after 100 materials per thermo type. For a quick trial only |
 | `--out <folder>` | Write the data to another folder (default `static_site\data`) |
 
@@ -277,8 +277,8 @@ When the command finishes, check the data folder:
 Get-ChildItem .\static_site\data
 ```
 
-The expected files are `entries_gga_ggau.json.gz`, `entries_gga_ggau_r2scan.json.gz`,
-`entries_r2scan.json.gz`, and `manifest.json`.
+The expected files are `entries_gga_ggau.json.gz`, `entries_r2scan.json.gz`, and
+`manifest.json`.
 
 #### Alternative: use a key file
 
@@ -314,7 +314,7 @@ session.
 
 | Option | Meaning |
 |--------|---------|
-| `--functionals GGA_GGA_U` | Download only some thermo types. Choose from `GGA_GGA_U`, `GGA_GGA_U_R2SCAN`, `R2SCAN` (comma-separated). The default is all three |
+| `--functionals GGA_GGA_U` | Download only some thermo types. Choose from `GGA_GGA_U`, `R2SCAN` (comma-separated). The default is both |
 | `--limit 100` | Stop after 100 materials per thermo type. For a quick trial only |
 | `--out <folder>` | Write the data to another folder (default `static_site\data`) |
 
