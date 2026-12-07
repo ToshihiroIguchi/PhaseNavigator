@@ -571,7 +571,7 @@ class UIManager {
     try {
       // Validate inputs
       const formulas = validateFormulas(this.elements.formulasInput.value);
-      const eCut = parseFloat(this.elements.eCutInput.value) || 0.2;
+      const eCut = parseEnergyCutoff(this.elements.eCutInput.value);
       const functional = this.elements.functionalSelect.value;
       const temperature = parseInt(this.elements.finalTempInput.value, 10) || 0;
       let apiKey = '';

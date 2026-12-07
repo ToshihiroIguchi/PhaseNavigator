@@ -256,6 +256,19 @@ function validateFormulas(formulasText) {
   return formulas;
 }
 
+/**
+ * Read the energy cutoff typed by the user.
+ * 0 is a valid cutoff (plot stable phases only) and is kept; only an empty or
+ * non-numeric field falls back to the default.
+ * @param {string} text - Value of the energy cutoff input.
+ * @param {number} [fallback=0.2] - Cutoff used when the field holds no number (eV/atom).
+ * @returns {number} The cutoff in eV/atom.
+ */
+function parseEnergyCutoff(text, fallback = 0.2) {
+  const value = parseFloat(text);
+  return Number.isFinite(value) ? value : fallback;
+}
+
 function validateTemperature(temp, isKelvin = true) {
   const numTemp = parseInt(temp, 10);
   
