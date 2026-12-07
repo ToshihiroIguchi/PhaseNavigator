@@ -41,9 +41,22 @@ def test_phasecore_rejects_mixed_functional():
     """The static calculation core refuses the mixed functional."""
     assert MIXED not in FUNCTIONAL_THERMO_TYPES
     with pytest.raises(ValueError, match="Unsupported functional"):
-        generate_diagram(make_dataset(make_entries()),["Fe2O3", "Al2O3"], 0, 0.2, MIXED)
+        generate_diagram(make_dataset(make_entries()), ["Fe2O3", "Al2O3"], 0, 0.2, MIXED)
 
 
 def test_static_data_script_does_not_download_mixed_functional():
     """The static data download covers only the supported functionals."""
     assert set(build.DATASETS) == {"GGA_GGA_U", "R2SCAN"}
+
+
+def test_retired_data_files_are_removed(tmp_path):
+    """Re-running the data download deletes the file of the retired mixed functional."""
+    retired = tmp_path / "entries_gga_ggau_r2scan.json.gz"
+    kept = tmp_path / "entries_gga_ggau.json.gz"
+    retired.write_bytes(b"old")
+    kept.write_bytes(b"current")
+
+    assert build.remove_retired_files(tmp_path, log=lambda _msg: None) == [retired.name]
+    assert not retired.exists()
+    assert kept.read_bytes() == b"current"
+    assert build.remove_retired_files(tmp_path, log=lambda _msg: None) == []

@@ -50,6 +50,10 @@ DATASETS: Dict[str, Dict[str, str]] = {
     "R2SCAN": {"thermo_type": "R2SCAN", "file": "entries_r2scan.json.gz"},
 }
 
+# Data files of functionals that are no longer offered. They are deleted from the output
+# folder so a deployment does not keep publishing data nothing can load.
+RETIRED_FILES = ("entries_gga_ggau_r2scan.json.gz",)
+
 ID_BATCH_SIZE = 200
 MAX_ELEMENTS_FOR_SUBSET_QUERY = 9
 
@@ -231,6 +235,30 @@ def previous_datasets(manifest_path: Path, scope: Any, database_version: Optiona
         for key, info in datasets.items()
         if key in DATASETS and (manifest_path.parent / str(info.get("file", ""))).is_file()
     }
+
+
+def remove_retired_files(out_dir: Path, log: Any = print) -> List[str]:
+    """
+    Delete data files of functionals that are no longer offered.
+
+    Args:
+        out_dir: Output folder of the data download.
+        log: Function used for progress messages.
+
+    Returns:
+        The names of the files that were deleted.
+
+    Raises:
+        OSError: If an existing retired file cannot be deleted.
+    """
+    removed = []
+    for name in RETIRED_FILES:
+        path = out_dir / name
+        if path.is_file():
+            path.unlink()
+            removed.append(name)
+            log(f"removed {name} (its functional is no longer offered)")
+    return removed
 
 
 def build_dataset(
@@ -418,6 +446,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         except Exception:  # noqa: BLE001 - the version is informational only
             manifest["database_version"] = None
         manifest["datasets"] = previous_datasets(manifest_path, scope, manifest["database_version"])
+        remove_retired_files(out_dir)
         if manifest["datasets"]:
             print(f"keeping already downloaded: {', '.join(manifest['datasets'])}")
         allowed = redistributable_ids(client, chemsys)
