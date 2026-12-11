@@ -406,6 +406,18 @@ The script writes one gzip file per thermo type plus `manifest.json` (retrieval 
 - An interrupted thermo type starts over, so downloading them in separate runs (`--functionals GGA_GGA_U`, then `--functionals R2SCAN`) is safer.
 - To refresh the data later, run the script again; a new database version replaces the old files.
 
+A full download is small on disk, because only the values needed for phase diagrams
+are kept (no crystal structures). Measured on the 2026-09-28 database:
+
+| Data set | Entries | File size (gzip) | Uncompressed |
+|----------|---------|------------------|--------------|
+| GGA/GGA+U | 152,427 | 4.2 MB | 14.7 MB |
+| R2SCAN | 33,540 | 0.9 MB | 3.0 MB |
+| Total | 185,967 | 5.1 MB | 17.7 MB |
+
+The network traffic during the download is larger than these file sizes, because the
+structures are received and then discarded.
+
 ### Step 3: Build and serve the site
 
 ```powershell
@@ -428,6 +440,8 @@ venv/bin/python -m scripts.serve_static
 | `--lan` | Also accept connections from other computers on the local network (default: this computer only) |
 | `--dir <folder>` | Serve another folder (default `static_site`) |
 
+The options can be combined, for example `--lan --port 9000`.
+
 Press `Ctrl+C` to stop. The server prints the addresses to open; with `--lan` it also prints this computer's network address (for example `http://192.168.0.5:8080/`). After downloading new data you do not need to rebuild: the browser reads `static_site/data/` directly (reload the page).
 
 **Serving from a computer without the project environment.** `build_static_site` copies `serve_static.py` into `static_site/`. Copy the whole `static_site/` folder to any computer that has Python 3.8 or newer and run:
@@ -444,6 +458,9 @@ python serve_static.py --lan        # run inside the copied folder; `py serve_st
 New-NetFirewallRule -DisplayName "Phase Navigator" -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet -Action Allow
 Remove-NetFirewallRule -DisplayName "Phase Navigator"
 ```
+
+`-LocalPort` must match the port of the server. If you start it with `--port 9000`,
+use `-LocalPort 9000` instead of `8080`.
 
 To find this computer's address yourself, use `ipconfig` (Windows) or `ip addr` (Linux).
 

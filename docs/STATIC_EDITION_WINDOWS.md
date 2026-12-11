@@ -48,6 +48,18 @@ Points to know before you begin:
 | `--elements Al,C,Fe,H,O` | Downloads these elements and all their subsystems (at most 9 elements). Diagrams can then use only these elements | You need a few chemical systems. Fast and small |
 | `--all` | Downloads every material | You want every element available. Measured at about 55 minutes for the largest data set on the 2026-09-28 database |
 
+A full download is small on disk, because only the values needed for phase diagrams
+are kept (no crystal structures). Measured on the 2026-09-28 database:
+
+| Data set | Entries | File size (gzip) | Uncompressed |
+|----------|---------|------------------|--------------|
+| GGA/GGA+U | 152,427 | 4.2 MB | 14.7 MB |
+| R2SCAN | 33,540 | 0.9 MB | 3.0 MB |
+| Total | 185,967 | 5.1 MB | 17.7 MB |
+
+The network traffic during the download is larger than these file sizes, because the
+structures are received and then discarded.
+
 The commands below use `--elements Al,C,Fe,H,O` as an example. Replace the list
 with the elements you need, separated by commas without spaces.
 
@@ -205,7 +217,16 @@ the code with `git pull`, run A-5 again.
 ```bat
 venv\Scripts\python.exe -m scripts.serve_static --port 9000
 venv\Scripts\python.exe -m scripts.serve_static --lan
+venv\Scripts\python.exe -m scripts.serve_static --lan --port 9000
 ```
+
+| Option | Meaning |
+|--------|---------|
+| `--port 9000` | Use another port (default 8080) |
+| `--lan` | Also accept connections from other computers on the local network (default: this computer only) |
+| `--dir <folder>` | Serve another folder (default `static_site`) |
+
+The options can be combined, as in the last command.
 
 `--lan` also accepts connections from other computers on the same network, and the
 window prints this computer's network address (for example
@@ -382,7 +403,16 @@ the code with `git pull`, run B-5 again.
 ```powershell
 .\venv\Scripts\python.exe -m scripts.serve_static --port 9000
 .\venv\Scripts\python.exe -m scripts.serve_static --lan
+.\venv\Scripts\python.exe -m scripts.serve_static --lan --port 9000
 ```
+
+| Option | Meaning |
+|--------|---------|
+| `--port 9000` | Use another port (default 8080) |
+| `--lan` | Also accept connections from other computers on the local network (default: this computer only) |
+| `--dir <folder>` | Serve another folder (default `static_site`) |
+
+The options can be combined, as in the last command.
 
 `--lan` also accepts connections from other computers on the same network, and the
 window prints this computer's network address (for example
@@ -404,6 +434,9 @@ commands. The same commands work from an administrator Command Prompt if you sta
 New-NetFirewallRule -DisplayName "Phase Navigator" -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet -Action Allow
 Remove-NetFirewallRule -DisplayName "Phase Navigator"
 ```
+
+`-LocalPort` must match the port of the server. If you start it with `--port 9000`,
+use `-LocalPort 9000` instead of `8080`.
 
 Use `ipconfig` to look up this computer's address.
 
