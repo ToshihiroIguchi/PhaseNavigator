@@ -16,10 +16,14 @@ def test_health_endpoint():
 
 
 def test_index_page():
-    """Test main index page loads."""
+    """Test main index page loads with untranslated PhaseNavigator branding."""
     response = client.get("/")
     assert response.status_code == 200
-    assert b"Phase Navigator" in response.content
+    assert b"PhaseNavigator" in response.content
+    assert b"Phase Navigator" not in response.content
+    assert b'<h1 class="notranslate" translate="no">PhaseNavigator</h1>' in response.content
+    assert b'<span class="notranslate" translate="no">PhaseNavigator</span>' in response.content
+    assert b'<title class="notranslate" translate="no">PhaseNavigator' in response.content
 
 
 def test_diagram_endpoint_no_api_key():

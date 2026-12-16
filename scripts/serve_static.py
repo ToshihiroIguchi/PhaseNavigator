@@ -1,4 +1,4 @@
-"""Serve the static edition of Phase Navigator with nothing but Python.
+"""Serve the static edition of PhaseNavigator with nothing but Python.
 
 Only the standard library is used, so this file also works on a machine without the
 project virtual environment: ``build_static_site`` copies it into ``static_site/``.
