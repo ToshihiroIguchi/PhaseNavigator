@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="static/logo.png" alt="Phase Navigator logo" height="120">
+  <img src="static/logo.png" alt="PhaseNavigator logo" height="120">
 </p>
 
-# Phase Navigator
+# PhaseNavigator
 
 *Interactive phase diagram generator for up to 4 components (solid phases) using the Materials Project API and **pymatgen**.*
 
@@ -455,8 +455,8 @@ python serve_static.py --lan        # run inside the copied folder; `py serve_st
 **Sharing inside a LAN.** Start the server with `--lan` and give the printed address to your group. Windows asks for permission the first time; allow it for **private networks** only. To open the port from PowerShell (run as administrator) and to remove the rule later:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Phase Navigator" -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet -Action Allow
-Remove-NetFirewallRule -DisplayName "Phase Navigator"
+New-NetFirewallRule -DisplayName "PhaseNavigator" -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet -Action Allow
+Remove-NetFirewallRule -DisplayName "PhaseNavigator"
 ```
 
 `-LocalPort` must match the port of the server. If you start it with `--port 9000`,
@@ -506,7 +506,7 @@ Two ways to let a limited group use the app without publishing the data. Neither
 ### Computational Methodology
 
 #### Materials Project DFT Calculations
-Phase Navigator utilizes thermodynamic data from the Materials Project, which employs density functional theory (DFT) calculations using VASP (Vienna Ab Initio Simulation Package) v5.4.4:
+PhaseNavigator utilizes thermodynamic data from the Materials Project, which employs density functional theory (DFT) calculations using VASP (Vienna Ab Initio Simulation Package) v5.4.4:
 
 **Key DFT Parameters:**
 - **Exchange-Correlation Functional**: PBE GGA (Perdew-Burke-Ernzerhof Generalized Gradient Approximation)
@@ -570,7 +570,7 @@ The phase diagram generation follows these computational steps:
 
 ## Screenshots
 
-<img src="sample.png" alt="Phase Navigator Interface" width="800">
+<img src="sample.png" alt="PhaseNavigator Interface" width="800">
 
 *Interactive phase diagram generation with real-time progress tracking and parameter display*
 
@@ -703,5 +703,5 @@ If you encounter any issues or have questions:
 ---
 
 <p align="center">
-  <strong>Phase Navigator</strong> - Making phase diagram generation accessible and interactive
+  <strong>PhaseNavigator</strong> - Making phase diagram generation accessible and interactive
 </p>

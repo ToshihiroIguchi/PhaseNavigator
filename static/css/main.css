@@ -80,7 +80,9 @@ header {
 }
 
 header img {
+  width: 36px;
   height: 36px;
+  flex: none;
   margin-right: 0.6rem;
 }
 

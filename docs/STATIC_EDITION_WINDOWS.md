@@ -1,6 +1,6 @@
 # Static Edition on Windows: Installation and Startup
 
-The static edition runs without the Phase Navigator server and without an API key
+The static edition runs without the PhaseNavigator server and without an API key
 for the people who view it. The Materials Project data is downloaded once ahead of
 time, and the phase diagram calculation runs inside the viewer's web browser
 (through [Pyodide](https://pyodide.org/)).
@@ -431,8 +431,8 @@ commands. The same commands work from an administrator Command Prompt if you sta
 `powershell` first. The second command removes the rule later.
 
 ```powershell
-New-NetFirewallRule -DisplayName "Phase Navigator" -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet -Action Allow
-Remove-NetFirewallRule -DisplayName "Phase Navigator"
+New-NetFirewallRule -DisplayName "PhaseNavigator" -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet -Action Allow
+Remove-NetFirewallRule -DisplayName "PhaseNavigator"
 ```
 
 `-LocalPort` must match the port of the server. If you start it with `--port 9000`,

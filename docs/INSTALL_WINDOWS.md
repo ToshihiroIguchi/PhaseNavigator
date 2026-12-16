@@ -1,6 +1,6 @@
 # Windows Installation and Startup Guide (Command Prompt)
 
-This guide walks through installing and starting Phase Navigator on Windows using
+This guide walks through installing and starting PhaseNavigator on Windows using
 only the **Command Prompt** (`cmd.exe`). No prior knowledge of Python or PowerShell
 is assumed. Follow the steps in order and run each command exactly as shown.
 
@@ -31,7 +31,7 @@ guide are typed into this window and confirmed with the Enter key.
 
 ## Step 2. Install Python 3.11 or newer
 
-Phase Navigator requires **Python 3.11 or newer**. Python 3.10 and older are not
+PhaseNavigator requires **Python 3.11 or newer**. Python 3.10 and older are not
 supported by the required libraries (`pymatgen`, `mp-api`, `emmet-core`).
 
 ### 2-1. Check whether Python is already installed

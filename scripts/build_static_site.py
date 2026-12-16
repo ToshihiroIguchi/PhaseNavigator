@@ -1,4 +1,4 @@
-"""Assemble the static edition of Phase Navigator.
+"""Assemble the static edition of PhaseNavigator.
 
 The output folder can be served by any static web server (GitHub Pages, Netlify,
 ``python -m http.server``) and needs neither Python nor an API key on the server:
