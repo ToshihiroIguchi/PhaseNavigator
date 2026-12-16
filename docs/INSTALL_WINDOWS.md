@@ -296,5 +296,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -WithPmgAddons
 
 ## Related documents
 
-- [README](../README.md): features, usage, and the serverless static edition
+- [README](../README.md): features and usage
+- [STATIC_EDITION.md](STATIC_EDITION.md): the serverless static edition
 - [DEPENDENCIES.md](../DEPENDENCIES.md): libraries and data licenses

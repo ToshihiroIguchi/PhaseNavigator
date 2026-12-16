@@ -335,165 +335,17 @@ a Fortran toolchain and frequently fail to build on Windows, so they are opt-in:
 
 ## Static Edition (no server, no API key)
 
-The same page can run without a server. The data is downloaded once with a script and the calculation runs in the browser through [Pyodide](https://pyodide.org/) (`phasecore/` uses only NumPy and SciPy). Visitors do not need an API key; only the person who downloads the data does.
+The same page can run without a server. The data is downloaded once with a script and the calculation runs in the browser through [Pyodide](https://pyodide.org/). Visitors do not need an API key; only the person who downloads the data does.
 
-For complete, separate walkthroughs for the Windows Command Prompt and for PowerShell, see
-[docs/STATIC_EDITION_WINDOWS.md](docs/STATIC_EDITION_WINDOWS.md).
-
-All commands below run from the repository root with the project virtual environment's Python (`.\venv\Scripts\python.exe` on Windows, `venv/bin/python` on Linux/macOS; see section 1 of `CLAUDE.md`).
-
-### Step 1: Get a Materials Project API key
-
-Sign up (free) at [next-gen.materialsproject.org/api](https://next-gen.materialsproject.org/api) and copy your key. The key is personal: the Materials Project terms forbid sharing it among several users or in public places. Never put it in the repository, in a commit, in an issue or in a screenshot.
-
-### Step 2: Download the data
-
-`scripts/build_static_data.py` needs the key. It looks for it in this order, and never prints or logs it:
-
-| Order | How | When to use it |
-|-------|-----|----------------|
-| 1 | `--key-file <path>`: a text file that contains only the key | Unattended or repeated runs. Keep the file **outside** the repository and delete it when you are done |
-| 2 | Environment variable `MP_API_KEY` | Scripts and CI. It lives only in the current terminal session |
-| 3 | A hidden prompt (nothing is shown while you type or paste) | The simplest way when you run the script by hand in a terminal |
-
-There is deliberately **no** option that takes the key itself (such as `--api-key KEY`): command-line arguments are stored in the shell history and are visible to other users in the process list.
-
-**Windows (PowerShell):**
+The quickest path, from the repository root (Linux / macOS: use `venv/bin/python` instead of `.\venv\Scripts\python.exe`):
 
 ```powershell
-# (a) Hidden prompt: just run it and paste the key when asked
-.\venv\Scripts\python.exe -m scripts.build_static_data --elements Al,C,Fe,H,O
-
-# (b) Key file outside the repository
-.\venv\Scripts\python.exe -m scripts.build_static_data --key-file C:\Users\you\mp_key.txt --elements Al,C,Fe,H,O
-
-# (c) Environment variable for this session only
-$env:MP_API_KEY = Read-Host "MP API key"   # typed input is visible; prefer (a)
-.\venv\Scripts\python.exe -m scripts.build_static_data --elements Al,C,Fe,H,O
-Remove-Item Env:MP_API_KEY
+.\venv\Scripts\python.exe -m scripts.build_static_data --elements Al,C,Fe,H,O   # asks for the key (hidden input)
+.\venv\Scripts\python.exe -m scripts.build_static_site                          # writes static_site/
+.\venv\Scripts\python.exe -m scripts.serve_static                               # then open http://127.0.0.1:8080/
 ```
 
-**Linux / macOS:**
-
-```bash
-# (a) Hidden prompt
-venv/bin/python -m scripts.build_static_data --elements Al,C,Fe,H,O
-
-# (b) Key file outside the repository
-venv/bin/python -m scripts.build_static_data --key-file ~/mp_key.txt --elements Al,C,Fe,H,O
-
-# (c) Environment variable for this session only (read -s hides the input)
-read -rs MP_API_KEY && export MP_API_KEY
-venv/bin/python -m scripts.build_static_data --elements Al,C,Fe,H,O
-unset MP_API_KEY
-```
-
-Options:
-
-| Option | Meaning |
-|--------|---------|
-| `--elements Al,Fe,O` | Download these elements and all their subsystems (at most 9). A diagram can then only use these elements |
-| `--all` | Download every material (see the measurements below) |
-| `--functionals ...` | Limit to one of `GGA_GGA_U`, `R2SCAN` (default: both) |
-| `--out <dir>` | Output folder (default `static_site/data`) |
-| `--limit N` | Stop after N materials per thermo type (smoke tests) |
-
-The script writes one gzip file per thermo type plus `manifest.json` (retrieval date, database version, counts, SHA-256) into the output folder. Only materials with a CC BY 4.0 license are kept: GNoME and other non-commercial materials, and materials whose license cannot be determined, are left out.
-
-**Full download.** Measured on the 2026-09-28 database: `GGA_GGA_U` has about 152,000 entries (4.2 MB gzipped) and took about 55 minutes; `R2SCAN` has about 37,000 (1.0 MB) because most of its materials are GNoME. The browser loads the data in a few seconds and a four-element system (Li-Fe-P-O) calculates in about 4 seconds on the first run (tens of milliseconds afterwards).
-
-- The manifest is written after each thermo type. Finished thermo types are kept when you run the script again with the same scope and database version (otherwise they are dropped, so snapshots are never mixed).
-- An interrupted thermo type starts over, so downloading them in separate runs (`--functionals GGA_GGA_U`, then `--functionals R2SCAN`) is safer.
-- To refresh the data later, run the script again; a new database version replaces the old files.
-
-A full download is small on disk, because only the values needed for phase diagrams
-are kept (no crystal structures). Measured on the 2026-09-28 database:
-
-| Data set | Entries | File size (gzip) | Uncompressed |
-|----------|---------|------------------|--------------|
-| GGA/GGA+U | 152,427 | 4.2 MB | 14.7 MB |
-| R2SCAN | 33,540 | 0.9 MB | 3.0 MB |
-| Total | 185,967 | 5.1 MB | 17.7 MB |
-
-The network traffic during the download is larger than these file sizes, because the
-structures are received and then discarded.
-
-### Step 3: Build and serve the site
-
-```powershell
-# Windows (PowerShell)
-.\venv\Scripts\python.exe -m scripts.build_static_site     # writes static_site/ (the data folder is left alone)
-.\venv\Scripts\python.exe -m scripts.serve_static          # then open http://127.0.0.1:8080/
-```
-
-```bash
-# Linux / macOS
-venv/bin/python -m scripts.build_static_site
-venv/bin/python -m scripts.serve_static
-```
-
-`scripts/serve_static.py` is a small web server that needs **nothing but Python** (standard library only). Use it instead of `python -m http.server`: it sends the right MIME types on every system (a web worker is refused when `.js` files are served as `text/plain`, which some Windows setups do), it makes browsers re-check the page after every rebuild, and it serves several browsers at once.
-
-| Option | Meaning |
-|--------|---------|
-| `--port 9000` | Use another port (default 8080) |
-| `--lan` | Also accept connections from other computers on the local network (default: this computer only) |
-| `--dir <folder>` | Serve another folder (default `static_site`) |
-
-The options can be combined, for example `--lan --port 9000`.
-
-Press `Ctrl+C` to stop. The server prints the addresses to open; with `--lan` it also prints this computer's network address (for example `http://192.168.0.5:8080/`). After downloading new data you do not need to rebuild: the browser reads `static_site/data/` directly (reload the page).
-
-**Serving from a computer without the project environment.** `build_static_site` copies `serve_static.py` into `static_site/`. Copy the whole `static_site/` folder to any computer that has Python 3.8 or newer and run:
-
-```bash
-python serve_static.py --lan        # run inside the copied folder; `py serve_static.py --lan` on Windows
-```
-
-**What visitors need.** A current browser (Chrome, Edge, Firefox or Safari). The first calculation downloads about 30 MB (Pyodide, NumPy, SciPy) from the jsDelivr CDN, so the visitor's computer needs internet access once; later visits use the browser cache. The calculation runs in a background thread (a web worker), so the page stays usable while it works. Plain `http://` addresses on a local network work: no HTTPS is required.
-
-**Sharing inside a LAN.** Start the server with `--lan` and give the printed address to your group. Windows asks for permission the first time; allow it for **private networks** only. To open the port from PowerShell (run as administrator) and to remove the rule later:
-
-```powershell
-New-NetFirewallRule -DisplayName "PhaseNavigator" -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet -Action Allow
-Remove-NetFirewallRule -DisplayName "PhaseNavigator"
-```
-
-`-LocalPort` must match the port of the server. If you start it with `--port 9000`,
-use `-LocalPort 9000` instead of `8080`.
-
-To find this computer's address yourself, use `ipconfig` (Windows) or `ip addr` (Linux).
-
-**Troubleshooting.**
-
-| Symptom | Cause and fix |
-|---------|---------------|
-| "The data files are missing" | `static_site/data/manifest.json` does not exist. Run Step 2 |
-| "If you opened the page as a local file ..." | The page was opened by double-clicking `index.html`. Start the server and use the `http://` address |
-| "The calculation could not be started" | The browser could not load the worker script. Use `serve_static` (not another server that sends `.js` as `text/plain`) and reload with `Ctrl+F5` |
-| "The calculation engine could not be loaded" | The computer cannot reach `cdn.jsdelivr.net`. Check the connection or proxy |
-| "cannot listen on ..." when starting | The port is in use. Choose another with `--port` |
-| Other computers cannot connect | Start with `--lan`, allow the port in the firewall (above), and use the printed address, not `127.0.0.1` |
-| An old version of the page appears | Reload with `Ctrl+F5` |
-
-### Notes
-
-- The data files and `static_site/` are git-ignored. The Materials Project data is CC BY 4.0: the page footer gives the credit, the license link and the statement of changes. The terms ask you to **contact the Materials Project about acknowledgements before publicly re-distributing** the data, so do that before putting such a site on the public internet (see `DEPENDENCIES.md`).
-- `tests/test_phasecore.py` compares `phasecore` with the pymatgen server code path (stable phases, energies, finite temperature including gases, up to four terminals).
-- Known differences from the server edition: the figures are drawn by `phasecore` rather than pymatgen's `PDPlotter` (same style, not identical); when several polymorphs have the same energy (for example experimental gas data), the static edition picks the lowest entry ID deterministically.
-
-### Sharing inside a LAN (which edition?)
-
-Two ways to let a limited group use the app without publishing the data. Neither sends the Materials Project data to the public internet.
-
-| Option | What users receive | API key |
-|--------|--------------------|---------|
-| Server edition (`.\run.ps1` / `./run.sh`, listens on `0.0.0.0:8000`) | Only the calculated diagram; data is fetched with the user's own key and never stored | Each user needs their own free key (keys must not be shared) |
-| Static edition (`scripts.serve_static --lan`, see Step 3) | The data files are downloaded by every browser that opens the page | Not needed |
-
-- Over plain HTTP inside a LAN the API key of the server edition travels unencrypted. Use a trusted network or put an HTTPS reverse proxy in front.
-- The static edition hands the data itself to the users. CC BY 4.0 allows this with attribution, but keep it to the group you intend and never include non-commercial (GNoME) data.
-- The server edition runs every calculation on the server; a quaternary system can take about a minute, so many simultaneous users will be slow. In the static edition every user's own computer calculates.
+The full guide, including how to pass the API key, download options, data size, sharing inside a LAN, the Command Prompt, and troubleshooting, is in [docs/STATIC_EDITION.md](docs/STATIC_EDITION.md).
 
 ## Technical Details
 
