@@ -1,19 +1,19 @@
-# Static Edition: Installation and Startup
+# PhaseNavigator: Installation, Data Download, and Startup
 
-The static edition runs without the PhaseNavigator server and without an API key
-for the people who view it. The Materials Project data is downloaded once ahead of
-time, and the phase diagram calculation runs inside the viewer's web browser
-through [Pyodide](https://pyodide.org/) (`phasecore/` uses only NumPy and SciPy).
+PhaseNavigator is a static website. The Materials Project data is downloaded once
+ahead of time, and the phase diagram calculation runs inside the viewer's web
+browser through [Pyodide](https://pyodide.org/) (`phasecore/` uses only NumPy and
+SciPy). The people who view the site need no API key and no installation.
 
-This is the single reference for the static edition. Commands are given for
-Windows PowerShell and for Linux / macOS; for the Windows Command Prompt, see
+This is the complete guide. Commands are given for Windows PowerShell and for
+Linux / macOS; for the Windows Command Prompt, see
 [Using the Command Prompt](#using-the-command-prompt-cmdexe).
 
 ## Overview
 
 | Step | Task | Needs an API key | Frequency |
 |------|------|------------------|-----------|
-| 1 | Prepare Python and the project virtual environment | No | Once |
+| 1 | Install Python, get the source code, and create the virtual environment | No | Once |
 | 2 | Obtain a Materials Project API key | - | Once |
 | 3 | Download the data (`scripts.build_static_data`) | Yes | Once, and when you want newer data |
 | 4 | Build the site (`scripts.build_static_site`) | No | Once, and after updating the code |
@@ -24,7 +24,8 @@ Points to know before you begin:
 - **Only the person who downloads the data needs an API key.** Viewers never do.
 - **Run every command from the project folder** (the one containing `setup.ps1`)
   with the Python inside `venv`: `.\venv\Scripts\python.exe` on Windows,
-  `venv/bin/python` on Linux / macOS.
+  `venv/bin/python` on Linux / macOS. Never install the dependencies into the
+  system Python.
 - **Do not open `index.html` by double-clicking it.** The page must be served
   through a web server (Step 5), or the calculation cannot start.
 - **Viewers need internet access once.** The first calculation downloads about
@@ -37,36 +38,97 @@ Points to know before you begin:
   (GNoME, CC BY-NC) data and materials with an unknown license are excluded
   automatically.
 
-## Step 1: Prepare Python and the virtual environment (once)
+## Step 1: Install Python and create the virtual environment (once)
 
-If you have not installed the project yet, follow the installation steps in the
-[README](../README.md#local-installation-virtual-environment) (Windows:
-[INSTALL_WINDOWS.md](INSTALL_WINDOWS.md)). You do not need to start the server
-edition. Then move to the project folder (replace the path if you placed the
-project elsewhere) and check that the environment exists:
+### 1-1. Install Python 3.11 or newer
+
+Python 3.11 or newer is required (`pymatgen`, `mp-api`, and `emmet-core` no longer
+support 3.10). Check the version with `python --version` (Windows) or
+`python3 --version` (Linux / macOS).
+
+**Windows.** If the version is lower than 3.11, the command is not recognized, or
+the Microsoft Store opens, install Python with `winget install Python.Python.3.13`,
+or download the installer from <https://www.python.org/downloads/> and enable
+**Add python.exe to PATH** on its first screen. Then close the terminal, open a new
+one (PATH changes apply only to new windows), and check the version again.
+
+**Linux / macOS.**
+
+```bash
+# Ubuntu / Debian
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip git
+
+# macOS (Homebrew)
+brew install python@3.13 git
+```
+
+### 1-2. Get the source code
+
+With Git (on Windows, `winget install Git.Git` if `git --version` fails, then open
+a new terminal):
 
 ```powershell
-# Windows (PowerShell): True means the environment exists
-Set-Location $env:USERPROFILE\python\PhaseNavigator
-Test-Path .\venv\Scripts\python.exe
+# Windows (PowerShell)
+New-Item -ItemType Directory -Force $env:USERPROFILE\python | Out-Null
+Set-Location $env:USERPROFILE\python
+git clone https://github.com/ToshihiroIguchi/PhaseNavigator.git
+Set-Location PhaseNavigator
 ```
 
 ```bash
 # Linux / macOS
-cd ~/PhaseNavigator
-ls venv/bin/python
+git clone https://github.com/ToshihiroIguchi/PhaseNavigator.git
+cd PhaseNavigator
 ```
 
-All later commands must be run from this project folder.
+Without Git, open <https://github.com/ToshihiroIguchi/PhaseNavigator>, select
+**Code**, then **Download ZIP**, extract it, and move into the extracted folder.
+The folder is correct when it contains `setup.ps1`. All later commands must be run
+from this project folder.
 
-If it is missing, run `.\setup.ps1` (Windows) or `./setup.sh` (Linux / macOS). If
-PowerShell reports `running scripts is disabled on this system`, allow scripts for
-the current window only (no system setting changes) and run it again:
+### 1-3. Create the virtual environment and install dependencies
+
+```powershell
+.\setup.ps1      # Windows (PowerShell)
+```
+
+```bash
+./setup.sh       # Linux / macOS (or: bash setup.sh)
+```
+
+The script creates `venv` and installs the libraries listed in `requirements.txt`.
+It takes several minutes, because large scientific libraries such as `numpy`,
+`scipy`, and `pymatgen` are downloaded, and the window may look idle for a while.
+Wait for the `Done.` message. It is safe to run the script again: it reuses `venv`
+and updates the libraries.
+
+If PowerShell reports `running scripts is disabled on this system`, allow scripts
+for the current window only (no system setting changes) and run it again:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\setup.ps1
 ```
+
+To use a specific interpreter, run `.\setup.ps1 -PythonBin python3.13` (Windows) or
+`PYTHON_BIN=python3.13 ./setup.sh` (Linux / macOS).
+
+To check the installation, run the test suite with `.\test.ps1` (Windows) or
+`./test.sh` (Linux / macOS).
+
+Without the setup script, the equivalent manual commands are:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install --upgrade pip
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+The optional pymatgen add-ons `enumlib` and `bader` are **not** needed. They require
+a Fortran toolchain and often fail to build on Windows; install them only if you
+need them for other work (`.\setup.ps1 -WithPmgAddons` or
+`./setup.sh --with-pmg-addons`).
 
 ## Step 2: Obtain a Materials Project API key (once)
 
@@ -183,8 +245,8 @@ calculates in about 4 seconds on the first run (tens of milliseconds afterwards)
 venv/bin/python -m scripts.build_static_site             # Linux / macOS
 ```
 
-The command prints `static edition written to static_site`. It writes the page, the
-scripts, the plotting library, the calculation code, and a copy of
+The command reports that the site was written to `static_site`. It writes the page,
+the scripts, the plotting library, the calculation code, and a copy of
 `serve_static.py` into `static_site`, and it leaves the `data` folder untouched.
 Run it again after updating the code (for example with `git pull`).
 
@@ -243,26 +305,12 @@ Remove-NetFirewallRule -DisplayName "PhaseNavigator"
 To look up this computer's address, use `ipconfig` (Windows) or `ip addr` (Linux).
 Viewers need only a current browser and internet access for the first calculation.
 Plain `http://` addresses work; HTTPS is not required. The calculation runs in a
-background thread (a web worker), so the page stays usable while it works.
+background thread (a web worker), so the page stays usable while it works, and
+every viewer's own computer does the calculation.
 
-### Which edition to share?
-
-Both editions let a limited group use the app without sending the Materials Project
-data to the public internet.
-
-| Option | What users receive | API key |
-|--------|--------------------|---------|
-| Server edition (`.\run.ps1` / `./run.sh`, listens on `0.0.0.0:8000`) | Only the calculated diagram; data is fetched with the user's own key and never stored | Each user needs their own free key (keys must not be shared) |
-| Static edition (`scripts.serve_static --lan`) | The data files are downloaded by every browser that opens the page | Not needed |
-
-- Over plain HTTP inside a LAN the API key of the server edition travels
-  unencrypted. Use a trusted network or put an HTTPS reverse proxy in front.
-- The static edition hands the data itself to the users. CC BY 4.0 allows this with
-  attribution, but keep it to the group you intend and never include non-commercial
-  (GNoME) data.
-- The server edition runs every calculation on the server; a quaternary system can
-  take about a minute, so many simultaneous users will be slow. In the static
-  edition every user's own computer calculates.
+Every browser that opens the page downloads the data files themselves. CC BY 4.0
+allows this with attribution (the page footer provides it), but keep the site to
+the group you intend.
 
 ## Serving from a computer without the project
 
@@ -275,6 +323,19 @@ python serve_static.py --lan     # `py serve_static.py --lan` on Windows
 
 No virtual environment, project code, or API key is needed on that computer.
 
+## Updating to a newer version
+
+```powershell
+git pull
+.\setup.ps1                                              # refresh the libraries
+.\venv\Scripts\python.exe -m scripts.build_static_site   # rebuild; the data is kept
+```
+
+On Linux / macOS, use `./setup.sh` and `venv/bin/python`. If you used a ZIP file,
+download and extract the new one, copy `static_site\data` from the old folder into
+the new one (or download the data again), then run Step 1-3 in the new folder,
+followed by Steps 4 and 5.
+
 ## Using the Command Prompt (cmd.exe)
 
 The `.\venv\Scripts\python.exe -m scripts...` commands above work unchanged in the
@@ -285,19 +346,29 @@ Command Prompt. Only the shell commands around them differ:
 | Go to the project folder | `Set-Location $env:USERPROFILE\python\PhaseNavigator` | `cd /d %USERPROFILE%\python\PhaseNavigator` |
 | Check the virtual environment | `Test-Path .\venv\Scripts\python.exe` | `dir venv\Scripts\python.exe` |
 | Run the setup script | `.\setup.ps1` | `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1` |
+| Run the tests | `.\test.ps1` | `powershell -NoProfile -ExecutionPolicy Bypass -File .\test.ps1` |
 | Key file path | `$env:USERPROFILE\mp_key.txt` | `%USERPROFILE%\mp_key.txt` |
 | Delete the key file | `Remove-Item $env:USERPROFILE\mp_key.txt` | `del %USERPROFILE%\mp_key.txt` |
+| Delete the virtual environment | `Remove-Item -Recurse -Force venv` | `rmdir /s /q venv` |
 
-For the environment variable method (c), use PowerShell; the Command Prompt cannot
-read a value without displaying it. The hidden prompt (a) is the simplest choice in
-the Command Prompt.
+The `-ExecutionPolicy Bypass` form allows only that one script to run, without
+changing any system setting. For the environment variable method (c), use
+PowerShell; the Command Prompt cannot read a value without displaying it. The
+hidden prompt (a) is the simplest choice in the Command Prompt.
 
 ## Troubleshooting
 
 | Symptom | Cause and remedy |
 |---------|------------------|
+| `'python' is not recognized ...` | Python is not installed or not on PATH. Install it with "Add python.exe to PATH" enabled, then open a new terminal |
+| `python --version` opens the Microsoft Store | The Store placeholder is being used. Install Python (Step 1-1), or turn off the "python.exe" entry under Settings, Apps, Advanced app settings, App execution aliases |
+| `Python 3.11+ is required, found 3.x` | Install a newer Python, delete `venv`, and run the setup script again |
+| `running scripts is disabled on this system` | Run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first, or use the Command Prompt form `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1` |
+| Installation fails with a network or SSL error | Check the connection, proxy, or security software, then run the setup script again. It is safe to repeat |
+| Dependency resolution installs very old package versions | The interpreter is older than 3.11. Delete `venv` and run the setup script with a supported interpreter (`-PythonBin` / `PYTHON_BIN`) |
+| `ModuleNotFoundError: No module named 'mp_api'` (or `pymatgen`) | A command ran with the system Python. Use `.\venv\Scripts\python.exe` / `venv/bin/python` as shown in this guide |
 | `No module named scripts` | The command was run from the wrong folder. Change to the project folder and run it again |
-| `venv\Scripts\python.exe` is not found | The virtual environment has not been created. Complete Step 1 |
+| `venv\Scripts\python.exe` is not found, or `Virtual environment not found` | The virtual environment has not been created, or the command ran in the wrong folder. Complete Step 1-3 in the project folder |
 | The key prompt shows no characters | This is expected. The input is hidden. Paste the key and press Enter |
 | An authentication or `401` error during the download | The key is incomplete or invalid. Copy it again from the Materials Project page |
 | The download stops with a network error | Check the connection and run the same command again. Finished thermo types are kept |
@@ -317,15 +388,14 @@ the Command Prompt.
   Materials Project about acknowledgements before **publicly** redistributing the
   data, so do that before putting such a site on the public internet. See
   [DEPENDENCIES.md](../DEPENDENCIES.md).
-- `tests/test_phasecore.py` compares `phasecore` with the pymatgen server code path
-  (stable phases, energies, finite temperature including gases, up to four
-  terminals).
-- Known differences from the server edition: the figures are drawn by `phasecore`
-  rather than pymatgen's `PDPlotter` (same style, not identical); when several
-  polymorphs have the same energy (for example experimental gas data), the static
-  edition picks the lowest entry ID deterministically.
+- `tests/test_phasecore.py` compares `phasecore` with an independent pymatgen
+  reference implementation in `tests/pmg_reference.py` (stable phases, energies,
+  finite temperature including gases, up to four terminals).
+- The figures are drawn by `phasecore` in the style of pymatgen's `PDPlotter`, but
+  they are not pixel-identical. When several polymorphs have the same energy (for
+  example experimental gas data), the lowest entry ID is chosen deterministically.
 
 ## Related documents
 
-- [README](../README.md): features and usage of the server edition
-- [INSTALL_WINDOWS.md](INSTALL_WINDOWS.md): installing and starting the server edition on Windows
+- [README](../README.md): overview and features
+- [DEPENDENCIES.md](../DEPENDENCIES.md): libraries and data licenses

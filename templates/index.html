@@ -17,7 +17,7 @@
     </div>
 
     <div id="empty-state" class="empty-state">
-      <p><strong>No diagram yet.</strong> Enter 2–4 formulas{% if not static_edition %} and your Materials Project API key{% endif %}, then choose
+      <p><strong>No diagram yet.</strong> Enter 2–4 formulas, then choose
          <strong>Generate Phase Diagram</strong>.</p>
     </div>
 
@@ -33,10 +33,10 @@
     licensed under
     <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
     (see the <a href="https://next-gen.materialsproject.org/about/terms" target="_blank" rel="noopener noreferrer">terms of use</a>).
-    Changes were made: entries {% if static_edition %}were downloaded in advance, {% else %}are retrieved through the Materials Project API, {% endif %}may include empirical energy
+    Changes were made: entries were downloaded in advance, may include empirical energy
     corrections, are converted to Gibbs free energies at finite temperature, and are re-analyzed here to build
     the phase diagram. This site is not endorsed by the Materials Project.
-    {% if static_edition %}<span id="data-snapshot"></span>{% endif %}
+    <span id="data-snapshot"></span>
   </p>
   <p>
     Please cite
@@ -47,12 +47,6 @@
     Free energies at finite temperature use the descriptor of
     <a href="https://doi.org/10.1038/s41467-018-06682-4" target="_blank" rel="noopener noreferrer">Bartel et al., Nature Communications 9, 4168 (2018)</a>.
   </p>
-  {% if allow_non_commercial and not static_edition %}
-  <p>
-    GNoME-derived data (Merchant et al., Nature, 2023) is licensed under CC BY-NC 4.0 and is for non-commercial use only.
-    It is excluded by default and is used only when you enable &ldquo;Include non-commercial data&rdquo;.
-  </p>
-  {% endif %}
   <p>
     This software is released under the
     <a href="https://github.com/ToshihiroIguchi/PhaseNavigator/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.

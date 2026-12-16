@@ -20,7 +20,7 @@ Guidance for Claude Code (and any AI assistant) working in this repository.
 - The project virtual environment lives in `./venv` at the repository root and is
   **not** tracked by Git.
 - Never install packages into, or run this project with, the system Python.
-  The system interpreter carries different (older) versions of `fastapi`,
+  The system interpreter carries different (older) versions of `mp-api`,
   `pymatgen`, and friends, which produces import errors and hard-to-reproduce bugs.
 - Requires **Python 3.11 or newer** (`pymatgen`, `mp-api`, and `emmet-core`
   dropped support for 3.10).
@@ -29,12 +29,17 @@ Guidance for Claude Code (and any AI assistant) working in this repository.
   | Task  | Windows (PowerShell) | Linux / macOS |
   |-------|----------------------|---------------|
   | Setup | `.\setup.ps1`        | `./setup.sh`  |
-  | Run   | `.\run.ps1`          | `./run.sh`    |
   | Test  | `.\test.ps1`         | `./test.sh`   |
+
+- Run the project scripts as modules with the venv interpreter from the repository
+  root, for example `venv\Scripts\python.exe -m scripts.build_static_site` (Windows)
+  or `venv/bin/python -m scripts.serve_static` (Linux/macOS). The available scripts
+  are `scripts.build_static_data`, `scripts.build_static_site`,
+  `scripts.serve_static`, and `scripts.export_reference_tables`.
 
 - When invoking Python directly, always use the interpreter inside the venv:
   `venv\Scripts\python.exe -m pytest` (Windows) or `venv/bin/python -m pytest`
-  (Linux/macOS). A bare `python`, `pip`, `pytest`, or `uvicorn` command is a bug.
+  (Linux/macOS). A bare `python`, `pip`, or `pytest` command is a bug.
 - The optional pymatgen add-ons (`enumlib`, `bader`) are **not** required by the
   phase diagram pipeline. Install them only on request via
   `./setup.sh --with-pmg-addons` or `.\setup.ps1 -WithPmgAddons`.
@@ -50,7 +55,7 @@ Guidance for Claude Code (and any AI assistant) working in this repository.
 
 - Run the test suite (`./test.sh` or `.\test.ps1`) after any code modification to
   catch regressions.
-- Add unit tests under `tests/` for every new feature or API endpoint.
+- Add unit tests under `tests/` for every new feature.
 
 ## 4. Dependency Management
 
@@ -65,23 +70,26 @@ Guidance for Claude Code (and any AI assistant) working in this repository.
 
 ## 6. Technical Constraints & Architecture
 
+- **Architecture**: PhaseNavigator is a static site. `scripts/build_static_site.py`
+  renders `templates/` and `static/` into `static_site/`, and the phase diagram is
+  calculated in the browser by `phasecore/` through Pyodide. There is no backend
+  server and no API key for the people who use the site.
 - **Frontend**: do not introduce external CSS frameworks (e.g. TailwindCSS) unless
   requested. Keep the existing Vanilla CSS single-page application architecture.
-- **API key security**: never hardcode or server-side store the Materials Project
-  API key. The key is encrypted client-side (AES-GCM) and stored in the browser;
-  the server accepts it only through the `X-API-KEY` header.
-- **Static edition**: the static site (`scripts/build_static_site.py`, `phasecore/`)
-  needs no API key; its data is downloaded in advance with
-  `scripts/build_static_data.py`. Read the key for that script only from an
-  environment variable or a file outside the repository, and never print or log it.
-  Keep the downloaded data (`static_site/`) out of Git, include only CC BY 4.0
-  materials (never GNoME / CC BY-NC), and keep `phasecore` free of pymatgen so it
-  runs in Pyodide.
-- **Breaking changes**: do not change existing major API routes (such as `/diagram`)
-  without user approval.
+- **Materials Project API key**: only `scripts/build_static_data.py` uses a key, to
+  download the data once. Read it only from an environment variable or a file
+  outside the repository (or a hidden interactive prompt), never from a
+  command-line argument, and never hardcode, print, log, or store it.
+- **Data**: keep the downloaded data (`static_site/`) out of Git, and include only
+  CC BY 4.0 materials (never GNoME / CC BY-NC or materials with an unknown license).
+- **phasecore**: keep it free of pymatgen (standard library, numpy, and scipy only)
+  so it runs in Pyodide. `tests/pmg_reference.py` is the independent pymatgen
+  reference that `tests/test_phasecore.py` compares it against.
 
 ## 7. AI Assistant Operational Constraints
 
-- Verify changes by launching the backend server from the venv and performing manual
-  checks when applicable.
+- Verify changes when applicable by building the site
+  (`venv\Scripts\python.exe -m scripts.build_static_site`), serving it with
+  `venv\Scripts\python.exe -m scripts.serve_static`, and checking the page in a
+  browser at <http://127.0.0.1:8080/> (use `venv/bin/python` on Linux/macOS).
 - Report honestly: if a step was skipped or could not be verified, say so.

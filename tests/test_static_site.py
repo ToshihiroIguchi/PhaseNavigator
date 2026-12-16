@@ -1,14 +1,12 @@
-"""Tests for the static edition: generated page, browser bundle and server page parity."""
+"""Tests for the static site: generated page and browser bundle."""
 import json
 import subprocess
 import sys
 import zipfile
-from unittest.mock import patch
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app.main import app
+from phasecore import __version__
 from scripts import build_static_site as site
 from tests.phasecore_data import make_dataset, make_entries
 
@@ -31,6 +29,7 @@ def test_page_has_no_api_key_or_non_commercial_controls(built):
     assert "GNoME" not in html  # unavailable here, so it is not mentioned at all
     assert "API key" not in html and "API Key" not in html
     assert "Bartel et al." in html
+    assert f"v{__version__}" in html
 
 
 def test_temperature_unit_is_a_button_group(built):
@@ -52,8 +51,9 @@ def test_page_uses_relative_assets_and_a_pinned_pyodide(built):
     assert f'data-pyodide-sri="{site.PYODIDE_SRI}"' in html
     assert 'data-worker-url="static/js/calc_worker.js' in html
     assert "pyodide.js" not in html  # the page itself does not load the loader
-    for name in ("utils.js", "api.js", "static_engine.js", "calc_worker.js", "ui.js"):
+    for name in ("utils.js", "static_engine.js", "calc_worker.js", "ui.js"):
         assert (built[0] / "static" / "js" / name).is_file()
+    assert not (built[0] / "static" / "js" / "api.js").exists()  # no server to call
     assert (built[0] / "vendor" / "plotly.min.js").stat().st_size > 1_000_000
 
 
@@ -101,7 +101,7 @@ def test_zip_bundle_runs_without_the_repository_or_pymatgen(tmp_path):
     script = (
         "import sys, json\n"
         f"sys.path.insert(0, {str(bundle)!r})\n"
-        "blocked = [m for m in ('pymatgen', 'mp_api', 'fastapi', 'app') if m in sys.modules]\n"
+        "blocked = [m for m in ('pymatgen', 'mp_api') if m in sys.modules]\n"
         "assert not blocked, blocked\n"
         "import phasecore.runtime as rt\n"
         f"rt.load_dataset('GGA_GGA_U', open({str(data_file)!r}, encoding='utf-8').read())\n"
@@ -153,24 +153,9 @@ def test_data_scope_limits_the_elements():
         generate_diagram(dataset, ["Fe", "C"], 0, 0.2, "GGA_GGA_U")
 
 
-def test_server_page_is_unchanged_by_the_static_templates():
-    """The server edition still shows the API key field and loads assets from /static."""
-    with patch("app.main.settings.allow_non_commercial", True):
-        html = TestClient(app).get("/").text
-
-    assert 'id="api-key"' in html
-    assert 'id="include-non-commercial"' in html
-    assert 'src="/static/js/ui.js' in html
-    assert 'src="/vendor/plotly.min.js' in html
-    assert "data-edition" not in html
-    assert "pyodide" not in html.lower()
-
-
 def test_plot_and_formula_input_are_not_translated(built):
-    """Browser translation would make the Plotly SVG text vanish, so both editions opt out."""
-    server_html = TestClient(app).get("/").text
-    static_html = (built[0] / "index.html").read_text(encoding="utf-8")
+    """Browser translation would make the Plotly SVG text vanish, so the page opts out."""
+    html = (built[0] / "index.html").read_text(encoding="utf-8")
 
-    for html in (server_html, static_html):
-        assert 'id="plot" class="notranslate" translate="no"' in html
-        assert 'placeholder="Fe2O3, Al2O3, SiO2"\n      translate="no"' in html
+    assert 'id="plot" class="notranslate" translate="no"' in html
+    assert 'placeholder="Fe2O3, Al2O3, SiO2"\n      translate="no"' in html

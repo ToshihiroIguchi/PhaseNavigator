@@ -1,18 +1,16 @@
-"""Compare the browser calculation core (phasecore) with the pymatgen server path."""
+"""Compare the browser calculation core (phasecore) with an independent pymatgen reference."""
 import json
-from unittest.mock import Mock
 
 import pytest
 from pymatgen.analysis.phase_diagram import CompoundPhaseDiagram
 from pymatgen.core import Composition
 from pymatgen.entries.computed_entries import GibbsComputedStructureEntry
 
-from app.services.formula_parser import parse_formula as pmg_parse_formula
-from app.services.phase_analyzer import PhaseAnalyzer
 from phasecore import generate_diagram
 from phasecore.formula import parse_formula
 from phasecore.gibbs import g_delta_sisso, reduced_mass
 from tests.phasecore_data import make_dataset, make_entries
+from tests.pmg_reference import reference_phase_info
 
 
 @pytest.fixture(scope="module")
@@ -25,21 +23,6 @@ def entries():
 def dataset(entries):
     """The same entries as a phasecore dataset."""
     return make_dataset(entries)
-
-
-def server_diagram(entries, formulas, temperature, cutoff=0.2):
-    """Run the real server code path (PhaseAnalyzer + pymatgen) on the given entries."""
-    elements = sorted({el.symbol for f in formulas for el in Composition(f).elements})
-    pool = [e for e in entries if {el.symbol for el in e.composition.elements} <= set(elements)]
-    if temperature > 0:
-        pool = GibbsComputedStructureEntry.from_entries(pool, temp=temperature)
-    client = Mock()
-    client.get_elements_from_formulas.return_value = elements
-    client.fetch_entries.return_value = (pool, 0)
-    return PhaseAnalyzer(client).generate_phase_diagram(
-        formulas=formulas, temperature=temperature, energy_cutoff=cutoff,
-        functional="GGA_GGA_U", api_key="unused",
-    )
 
 
 def by_id(rows):
@@ -66,7 +49,7 @@ CASES = [
 @pytest.mark.parametrize("formulas,temperature", CASES)
 def test_phase_info_matches_pymatgen(entries, dataset, formulas, temperature):
     """Stable phases, energies, corrections and IDs agree with the pymatgen pipeline."""
-    expected = by_id([row.model_dump() for row in server_diagram(entries, formulas, temperature).phase_info])
+    expected = by_id(reference_phase_info(entries, formulas, temperature))
     actual = by_id(generate_diagram(dataset, formulas, temperature, 0.2, "GGA_GGA_U")["phase_info"])
 
     assert set(actual) == set(expected)
@@ -129,7 +112,7 @@ def test_reduced_mass_and_descriptor_match_pymatgen(entries):
 )
 def test_formula_parser_matches_pymatgen(formula):
     """Parsed amounts equal pymatgen's, including nested groups and repeated elements."""
-    want = {el.symbol: amount for el, amount in pmg_parse_formula(formula).items()}
+    want = {el.symbol: amount for el, amount in Composition(formula).items()}
     got = parse_formula(formula)
 
     assert got == pytest.approx(want)
@@ -148,13 +131,13 @@ def test_formula_parser_matches_pymatgen(formula):
     ],
 )
 def test_formula_parser_rejects_bad_input(formula, message):
-    """Bad formulas give the same kind of message as the server."""
+    """Bad formulas give a clear message naming the problem."""
     with pytest.raises(ValueError, match=message):
         parse_formula(formula)
 
 
 def test_response_is_json_serializable_with_expected_shape(dataset):
-    """The result has the same top-level shape as the server response and is plain JSON."""
+    """The result has the shape the page expects (plot, phase_info, metadata) and is plain JSON."""
     result = generate_diagram(dataset, ["Fe2O3", "Al2O3"], 0, 0.2, "GGA_GGA_U")
     text = json.dumps(result, allow_nan=False)
 

@@ -51,5 +51,5 @@ if [ "$WITH_PMG_ADDONS" -eq 1 ]; then
 fi
 
 echo
-echo "Done. Use the wrapper scripts, or activate the environment with:"
+echo "Done. Next steps: docs/STATIC_EDITION.md. Run the scripts with $VENV_DIR/bin/python -m scripts.<name>, or activate the environment with:"
 echo "  source $VENV_DIR/bin/activate"

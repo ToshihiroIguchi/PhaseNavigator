@@ -95,3 +95,16 @@ def test_form_reads_the_energy_cutoff_through_the_helper():
     assert "parseEnergyCutoff(this.elements.eCutInput.value, {" in source
     assert "validity.badInput" in source
     assert "parseFloat(this.elements.eCutInput.value) ||" not in source
+
+
+def test_form_calculates_in_the_browser_without_an_api_key():
+    """The submit handler calls the in-browser engine; no API key or server path is left."""
+    ui_source = UI_JS.read_text(encoding="utf-8")
+    utils_source = UTILS_JS.read_text(encoding="utf-8")
+
+    assert "StaticEngine.generate(requestData," in ui_source
+    assert not (UTILS_JS.parent / "api.js").exists()
+    for removed in ("generatePhaseDiagram", "isStatic", "apiInput", "include_non_commercial"):
+        assert removed not in ui_source
+    for removed in ("saveApiKey", "restoreApiKey", "clearApiKey", "isValidApiKey", "localStorage"):
+        assert removed not in utils_source

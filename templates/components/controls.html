@@ -6,11 +6,7 @@
   </header>
 
   <div class="info-compact">
-    {% if static_edition %}
     Generate solid phase diagrams from a downloaded Materials Project data snapshot. Everything is calculated in your browser.
-    {% else %}
-    Generate solid phase diagrams using Materials Project data.
-    {% endif %}
     <strong>Note:</strong> Only solid phases are calculated (liquids and gases are not included).
   </div>
 
@@ -29,29 +25,6 @@
     />
     <small class="hint" id="formulas-hint">Enter 2–4 formulas separated by commas</small>
   </div>
-
-  {% if not static_edition %}
-  <!-- Materials Project API Key -->
-  <div class="form-group">
-    <label for="api-key">Materials Project API Key</label>
-    <input
-      type="password"
-      id="api-key"
-      name="api-key"
-      placeholder="Your API key"
-      autocomplete="off"
-    />
-    <div class="key-actions">
-      <button type="button" class="link-button" id="api-key-toggle" aria-controls="api-key" aria-pressed="false">Show key</button>
-      <button type="button" class="link-button" id="api-key-clear">Remove saved key</button>
-      <span class="key-status" id="api-key-status" role="status"></span>
-    </div>
-    <div class="api-info">
-      Get your free API key from
-      <a href="https://materialsproject.org/api" target="_blank" rel="noopener noreferrer">Materials Project</a>
-    </div>
-  </div>
-  {% endif %}
 
   <!-- Temperature Controls -->
   <div class="toggle-container">
@@ -111,19 +84,7 @@
   </div>
   <small class="hint" id="e-cut-hint"><strong>Energy cutoff:</strong> also plots unstable phases up to this energy above the hull (eV/atom); the table lists stable phases only.</small>
 
-  {% if static_edition or not allow_non_commercial %}
-  <small class="hint" id="non-commercial-hint"><strong>Data source:</strong> only CC BY 4.0 data is used.</small>
-  {% else %}
-  <!-- Only rendered when the server was started with ALLOW_NON_COMMERCIAL=1; off by default -->
-  <div class="toggle-container">
-    <span class="toggle-switch">
-      <input type="checkbox" id="include-non-commercial"
-             aria-describedby="non-commercial-hint">
-    </span>
-    <label class="toggle-label" for="include-non-commercial">Include non-commercial data (GNoME, CC BY-NC 4.0)</label>
-  </div>
-  <small class="hint" id="non-commercial-hint"><strong>Data source:</strong> off by default. GNoME-derived entries may be used for non-commercial purposes only.</small>
-  {% endif %}
+  <small class="hint" id="data-source-hint"><strong>Data source:</strong> only CC BY 4.0 data is used.</small>
 
   <!-- Hidden input for final temperature value -->
   <input type="hidden" id="temp" name="temp" value="{{ temp or 0 }}">
@@ -138,10 +99,6 @@
   </button>
 
   <div class="info">
-    {% if static_edition %}
     <strong>Note:</strong> The first calculation downloads the calculation engine (about 30 MB); later ones are much faster.
-    {% else %}
-    <strong>Note:</strong> Quaternary systems can take up to about a minute.
-    {% endif %}
   </div>
 </div>

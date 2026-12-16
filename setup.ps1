@@ -50,5 +50,5 @@ if ($WithPmgAddons) {
 }
 
 Write-Host ""
-Write-Host "Done. Use the wrapper scripts, or activate the environment with:"
+Write-Host "Done. Next steps: docs\STATIC_EDITION.md. Run the scripts with .\venv\Scripts\python.exe -m scripts.<name>, or activate the environment with:"
 Write-Host "  .\venv\Scripts\Activate.ps1"
