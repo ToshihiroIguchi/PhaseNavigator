@@ -42,17 +42,22 @@ Points to know before you begin:
 If you have not installed the project yet, follow the installation steps in the
 [README](../README.md#local-installation-virtual-environment) (Windows:
 [INSTALL_WINDOWS.md](INSTALL_WINDOWS.md)). You do not need to start the server
-edition. Then check that the environment exists:
+edition. Then move to the project folder (replace the path if you placed the
+project elsewhere) and check that the environment exists:
 
 ```powershell
 # Windows (PowerShell): True means the environment exists
+Set-Location $env:USERPROFILE\python\PhaseNavigator
 Test-Path .\venv\Scripts\python.exe
 ```
 
 ```bash
 # Linux / macOS
+cd ~/PhaseNavigator
 ls venv/bin/python
 ```
+
+All later commands must be run from this project folder.
 
 If it is missing, run `.\setup.ps1` (Windows) or `./setup.sh` (Linux / macOS). If
 PowerShell reports `running scripts is disabled on this system`, allow scripts for
@@ -278,6 +283,7 @@ Command Prompt. Only the shell commands around them differ:
 | Task | PowerShell | Command Prompt |
 |------|------------|----------------|
 | Go to the project folder | `Set-Location $env:USERPROFILE\python\PhaseNavigator` | `cd /d %USERPROFILE%\python\PhaseNavigator` |
+| Check the virtual environment | `Test-Path .\venv\Scripts\python.exe` | `dir venv\Scripts\python.exe` |
 | Run the setup script | `.\setup.ps1` | `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1` |
 | Key file path | `$env:USERPROFILE\mp_key.txt` | `%USERPROFILE%\mp_key.txt` |
 | Delete the key file | `Remove-Item $env:USERPROFILE\mp_key.txt` | `del %USERPROFILE%\mp_key.txt` |

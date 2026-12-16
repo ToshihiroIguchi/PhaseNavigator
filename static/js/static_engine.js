@@ -44,7 +44,7 @@ const StaticEngine = (() => {
     if (!manifestPromise) {
       manifestPromise = fetchSiteFile(
         'data/manifest.json',
-        'The data files are missing. Build them with scripts/build_static_data.py (see the README).'
+        'The data files are missing. Build them with scripts/build_static_data.py (see docs/STATIC_EDITION.md).'
       ).then((response) => response.json()).catch((error) => {
         manifestPromise = null;
         throw error;
@@ -94,7 +94,7 @@ const StaticEngine = (() => {
       worker = null;
       failAll(
         'The calculation could not be started. The server may not be sending .js files as JavaScript ' +
-        '(see Troubleshooting in the README), or the page is out of date: reload it.'
+        '(see Troubleshooting in docs/STATIC_EDITION.md), or the page is out of date: reload it.'
       );
     };
     worker.postMessage({
