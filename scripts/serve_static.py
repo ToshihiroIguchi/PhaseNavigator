@@ -159,7 +159,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not (directory / "data" / "manifest.json").is_file():
         print(
             f"warning: {directory / 'data'} has no manifest.json, so diagrams cannot be calculated yet. "
-            "Download the data first (see the README).",
+            "Download the data first (see docs/STATIC_EDITION.md).",
             file=sys.stderr,
         )
 
