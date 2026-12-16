@@ -57,7 +57,6 @@ label {
 
 input[type="text"],
 input[type="number"],
-input[type="password"],
 select {
   width: 100%;
   padding: 0.4375rem 0.625rem;
@@ -137,35 +136,6 @@ input::placeholder {
   margin-right: 0;
   border-color: rgb(255 255 255 / 0.4);
   border-top-color: var(--white);
-}
-
-/* Small text-style buttons next to the API key field */
-.link-button {
-  padding: 0;
-  background: none;
-  border: none;
-  color: var(--primary-600);
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.link-button:hover {
-  color: var(--primary-700);
-}
-
-.key-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.9rem;
-  margin-top: 0.4rem;
-}
-
-.key-status {
-  font-size: 0.75rem;
-  color: var(--gray-600);
 }
 
 /* ---------- Checkboxes ---------- */
@@ -314,24 +284,6 @@ input::placeholder {
   font-size: 0.75rem;
   color: var(--gray-600);
   line-height: 1.45;
-}
-
-.api-info {
-  margin-top: 0.35rem;
-  font-size: 0.75rem;
-  color: var(--gray-600);
-  line-height: 1.4;
-}
-
-.api-info a {
-  color: var(--primary-600);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.api-info a:hover {
-  color: var(--primary-700);
-  text-decoration: underline;
 }
 
 .info {

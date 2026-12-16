@@ -1,9 +1,9 @@
-"""Assemble the static edition of PhaseNavigator.
+"""Assemble the PhaseNavigator static site.
 
 The output folder can be served by any static web server (GitHub Pages, Netlify,
 ``python -m http.server``) and needs neither Python nor an API key on the server:
 
-* ``index.html``      the page, rendered from the same templates as the server edition;
+* ``index.html``      the page, rendered from ``templates/``;
 * ``static/``         CSS, JavaScript and images;
 * ``vendor/``         plotly.js (the bundle that ships with the Python plotly package);
 * ``phasecore.zip``   the calculation code that runs in the browser (in a web worker) through Pyodide;
@@ -29,7 +29,7 @@ import plotly
 from jinja2 import Environment, FileSystemLoader
 from plotly.offline import get_plotlyjs_version
 
-from app.core.config import settings
+from phasecore import __version__
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -46,16 +46,15 @@ ZIP_TIMESTAMP = (2026, 1, 1, 0, 0, 0)
 
 def render_index() -> str:
     """
-    Render the page with relative asset paths and the static-edition switches on.
+    Render the page with relative asset paths.
 
     Returns:
         The HTML of ``index.html``.
     """
     env = Environment(loader=FileSystemLoader(str(ROOT / "templates")), autoescape=True)
     env.globals.update(
-        app_version=settings.app_version,
+        app_version=__version__,
         plotly_js_version=get_plotlyjs_version(),
-        static_edition=True,
         static_prefix="static",
         vendor_prefix="vendor",
         pyodide_url=PYODIDE_URL,

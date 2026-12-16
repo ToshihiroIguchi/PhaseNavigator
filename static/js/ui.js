@@ -6,29 +6,18 @@ class UIManager {
   constructor() {
     this.isSubmitting = false;
     this.statusTimer = null;
-    // The static edition has no API key and runs the calculation in the browser.
-    this.isStatic = document.body.dataset.edition === 'static';
     this.elements = this.initializeElements();
     this.initializeEventListeners();
     this.initializeTemperatureControls();
-    if (this.isStatic) {
-      this.initializeStaticEdition();
-    } else {
-      this.restoreApiKeyFromStorage();
-    }
+    this.initializeEngine();
   }
 
   initializeElements() {
     return {
       // Form elements
       formulasInput: document.getElementById('formulas'),
-      apiInput: document.getElementById('api-key'),
-      apiKeyToggle: document.getElementById('api-key-toggle'),
-      apiKeyClear: document.getElementById('api-key-clear'),
-      apiKeyStatus: document.getElementById('api-key-status'),
       eCutInput: document.getElementById('e-cut'),
       functionalSelect: document.getElementById('functional'),
-      nonCommercialToggle: document.getElementById('include-non-commercial'),
       
       // Temperature controls
       tempToggle: document.getElementById('temp-toggle'),
@@ -79,13 +68,6 @@ class UIManager {
     this.elements.tempInput.addEventListener('input', () => this.previewTemperatureInput());
     this.elements.tempInput.addEventListener('blur', () => this.validateTemperatureInput());
     
-    // API key management (not present in the static edition)
-    if (!this.isStatic) {
-      this.elements.apiInput.addEventListener('input', debounce(() => this.handleApiKeyChange(), 500));
-      this.elements.apiKeyToggle.addEventListener('click', () => this.toggleApiKeyVisibility());
-      this.elements.apiKeyClear.addEventListener('click', () => this.handleApiKeyClear());
-    }
-    
     // Form input changes
     this.elements.formulasInput.addEventListener('input', () => this.handleFormInputChange());
     this.elements.eCutInput.addEventListener('input', () => this.handleFormInputChange());
@@ -103,11 +85,12 @@ class UIManager {
   }
 
   /**
-   * Prepare the static edition: show which data snapshot is bundled, disable the
-   * functionals that have no data, and warm up the calculation engine once the
-   * user starts typing.
+   * Prepare the in-browser calculation engine: show which data snapshot is bundled,
+   * disable the functionals that have no data, and warm up the engine once the
+   * user starts typing. Errors are shown above the diagram.
+   * @returns {Promise<void>} Resolves once the manifest has been applied.
    */
-  async initializeStaticEdition() {
+  async initializeEngine() {
     this.elements.formulasInput.addEventListener('focus', () => StaticEngine.preload(), { once: true });
     try {
       const manifest = await StaticEngine.loadManifest();
@@ -131,38 +114,6 @@ class UIManager {
     } catch (error) {
       this.showError(error.message);
     }
-  }
-
-  async restoreApiKeyFromStorage() {
-    const restoredKey = await restoreApiKey();
-    if (restoredKey && this.elements.apiInput) {
-      this.elements.apiInput.value = restoredKey;
-      this.setApiKeyStatus('Loaded from this browser (encrypted)');
-    }
-  }
-
-  /**
-   * Show a short status line under the API key field.
-   * @param {string} text - Message, or an empty string to clear it.
-   */
-  setApiKeyStatus(text) {
-    this.elements.apiKeyStatus.textContent = text;
-  }
-
-  /** Switch the API key field between masked and visible text. */
-  toggleApiKeyVisibility() {
-    const input = this.elements.apiInput;
-    const show = input.type === 'password';
-    input.type = show ? 'text' : 'password';
-    this.elements.apiKeyToggle.textContent = show ? 'Hide key' : 'Show key';
-    this.elements.apiKeyToggle.setAttribute('aria-pressed', String(show));
-  }
-
-  /** Forget the stored key and empty the field. */
-  async handleApiKeyClear() {
-    await clearApiKey();
-    this.elements.apiInput.value = '';
-    this.setApiKeyStatus('Saved key removed from this browser');
   }
 
   updateTemperatureControls() {
@@ -332,21 +283,6 @@ class UIManager {
     this.updateTemperatureConversion();
   }
 
-  async handleApiKeyChange() {
-    const apiKey = this.elements.apiInput.value.trim();
-    if (!apiKey) {
-      await clearApiKey();
-      this.setApiKeyStatus('');
-      return;
-    }
-    if (isValidApiKey(apiKey)) {
-      const saved = await saveApiKey(apiKey);
-      this.setApiKeyStatus(saved ? 'Saved in this browser (encrypted)' : 'Could not save the key in this browser');
-    } else {
-      this.setApiKeyStatus('Key format looks invalid (letters and digits only, 20+ characters)');
-    }
-  }
-
   handleFormInputChange() {
     // Update any UI elements that depend on form state
     console.log('Form input changed');
@@ -498,17 +434,12 @@ class UIManager {
       'Some entries include empirical energy corrections (Materials Project compatibility scheme).' :
       'No empirical energy corrections were applied to these entries.';
     
-    const excluded = metadata.excluded_non_commercial || 0;
-    let licenseNote;
-    if (metadata.include_non_commercial) {
-      licenseNote = 'Non-commercial (CC BY-NC 4.0) entries may be included. Use for non-commercial purposes only.';
-    } else if (metadata.data) {
-      // Static edition: the data was filtered when it was downloaded.
+    // The data was filtered to CC BY 4.0 entries when it was downloaded.
+    let licenseNote = 'CC BY 4.0 data only.';
+    if (metadata.data) {
       const retrieved = (metadata.data.retrieved_at || '').slice(0, 10);
       const version = metadata.data.database_version ? `, database version ${metadata.data.database_version}` : '';
       licenseNote = `CC BY 4.0 data only. Materials Project snapshot downloaded ${retrieved}${version}.`;
-    } else {
-      licenseNote = `CC BY 4.0 data only (${excluded} non-commercial ${excluded === 1 ? 'entry' : 'entries'} excluded).`;
     }
 
     const summaryLine = (label, text) => {
@@ -561,7 +492,7 @@ class UIManager {
   }
 
   /**
-   * Validate the form, request the diagram from the API and render it.
+   * Validate the form, calculate the diagram in the browser and render it.
    * Errors are shown above the diagram; an earlier successful result stays visible.
    */
   async handleSubmit() {
@@ -576,41 +507,19 @@ class UIManager {
       });
       const functional = this.elements.functionalSelect.value;
       const temperature = parseInt(this.elements.finalTempInput.value, 10) || 0;
-      let apiKey = '';
-      let includeNonCommercial = false;
 
-      if (!this.isStatic) {
-        apiKey = this.elements.apiInput.value.trim();
-        // The toggle is absent unless the server allows non-commercial data
-        includeNonCommercial = Boolean(this.elements.nonCommercialToggle
-          && this.elements.nonCommercialToggle.checked);
-
-        if (!apiKey) {
-          throw new Error('Materials Project API key is required');
-        }
-
-        if (!isValidApiKey(apiKey)) {
-          throw new Error('Invalid API key format. Please check your Materials Project API key.');
-        }
-      }
-
-      // Lock the button before any await so a double click cannot send two requests.
+      // Lock the button before any await so a double click cannot start two calculations.
       this.setLoadingState(true);
       this.showStatus();
-
-      if (!this.isStatic) {
-        await saveApiKey(apiKey);
-      }
 
       const requestData = {
         f: formulas,
         temp: temperature,
         e_cut: eCut,
-        functional: functional,
-        include_non_commercial: includeNonCommercial
+        functional: functional
       };
 
-      const response = await generatePhaseDiagram(requestData, apiKey, (text) => this.setStatusText(text));
+      const response = await StaticEngine.generate(requestData, (text) => this.setStatusText(text));
 
       const plotData = response.plot || response;
       const phaseInfo = response.phase_info || [];

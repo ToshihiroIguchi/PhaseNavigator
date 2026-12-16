@@ -1,11 +1,10 @@
 /**
- * Static edition engine (page side).
+ * Calculation engine (page side).
  *
  * The phase diagram calculation runs in a Web Worker (static/js/calc_worker.js):
  * Pyodide executes the `phasecore` package on pre-downloaded Materials Project data,
- * so no server and no API key are involved and the page stays responsive meanwhile.
- * Only used when the page is built by scripts/build_static_site.py
- * (body[data-edition="static"]).
+ * so no server is involved and the page stays responsive meanwhile.
+ * The page is built by scripts/build_static_site.py.
  */
 const StaticEngine = (() => {
   const SCRIPT = document.currentScript;
@@ -122,7 +121,7 @@ const StaticEngine = (() => {
    * Calculate a phase diagram in the worker.
    * @param {{f: string[], temp: number, e_cut: number, functional: string}} request - Form values.
    * @param {function(string): void} [onStatus] - Receives progress messages.
-   * @returns {Promise<Object>} Response shaped like the server's: plot, phase_info, metadata.
+   * @returns {Promise<Object>} Result with plot, phase_info and metadata.
    * @throws {Error} With a user-facing message.
    */
   async function generate(request, onStatus = () => {}) {
