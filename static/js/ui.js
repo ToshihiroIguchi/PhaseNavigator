@@ -7,6 +7,7 @@ class UIManager {
     this.isSubmitting = false;
     this.statusTimer = null;
     this.elements = this.initializeElements();
+    this.pinBoard = new PinBoard(this.elements.plotDiv, this.elements.plotTools, this.elements.clearPinsBtn);
     this.initializeEventListeners();
     this.initializeTemperatureControls();
     this.initializeEngine();
@@ -33,6 +34,8 @@ class UIManager {
       submitText: document.getElementById('submit-text'),
       submitLoading: document.getElementById('submit-loading'),
       plotDiv: document.getElementById('plot'),
+      plotTools: document.getElementById('plot-tools'),
+      clearPinsBtn: document.getElementById('clear-pins'),
       messageBox: document.getElementById('message'),
       statusBox: document.getElementById('status'),
       statusText: document.getElementById('status-text'),
@@ -396,15 +399,16 @@ class UIManager {
     td.className = 'entry-id-cell';
     td.translate = false;
     const cleanId = cleanMpId(entryId);
+    const url = materialUrl(entryId);
 
-    if (!/^(mp|mvc)-\d+$/.test(cleanId || '')) {
+    if (!url) {
       td.textContent = entryId || 'Unknown';
       return td;
     }
 
     const suffix = getFunctionalSuffix(entryId);
     const link = document.createElement('a');
-    link.href = `https://next-gen.materialsproject.org/materials/${cleanId}`;
+    link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.title = `View ${cleanId} on Materials Project (computed with ${suffix.replace('-', '') || 'standard functional'})`;
@@ -534,12 +538,13 @@ class UIManager {
       // The container must be visible before Plotly measures it.
       this.elements.plotDiv.hidden = false;
       Plotly.purge(this.elements.plotDiv);
-      Plotly.newPlot(this.elements.plotDiv, plotData.data, plotData.layout, {
+      await Plotly.newPlot(this.elements.plotDiv, plotData.data, plotData.layout, {
         responsive: true,
         displayModeBar: true,
         modeBarButtonsToRemove: ['pan2d', 'lasso2d', 'select2d', 'autoScale2d'],
         displaylogo: false
       });
+      this.pinBoard.attach();
 
       if (phaseInfo.length > 0) {
         this.displayPhaseInformation(phaseInfo, metadata);

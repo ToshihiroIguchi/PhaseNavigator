@@ -51,7 +51,7 @@ def test_page_uses_relative_assets_and_a_pinned_pyodide(built):
     assert f'data-pyodide-sri="{site.PYODIDE_SRI}"' in html
     assert 'data-worker-url="static/js/calc_worker.js' in html
     assert "pyodide.js" not in html  # the page itself does not load the loader
-    for name in ("utils.js", "static_engine.js", "calc_worker.js", "ui.js"):
+    for name in ("utils.js", "static_engine.js", "calc_worker.js", "pins.js", "ui.js"):
         assert (built[0] / "static" / "js" / name).is_file()
     assert not (built[0] / "static" / "js" / "api.js").exists()  # no server to call
     assert (built[0] / "vendor" / "plotly.min.js").stat().st_size > 1_000_000

@@ -21,6 +21,10 @@
          <strong>Generate Phase Diagram</strong>.</p>
     </div>
 
+    <div id="plot-tools" class="plot-tools" hidden>
+      <span>Click a phase to pin its details; click it again to unpin.</span>
+      <button type="button" id="clear-pins" title="Remove all pins (Esc)" hidden>Clear pins</button>
+    </div>
     <div id="plot" class="notranslate" translate="no" hidden></div>
     {% include "components/phase_table.html" %}
   </div>

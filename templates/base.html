@@ -12,7 +12,7 @@
   
   <!-- CSS -->
   <link rel="stylesheet" href="{{ static_prefix }}/css/main.css?v=1.3.1">
-  <link rel="stylesheet" href="{{ static_prefix }}/css/components.css?v=1.3.1">
+  <link rel="stylesheet" href="{{ static_prefix }}/css/components.css?v=1.3.2">
   
   {% block extra_head %}{% endblock %}
 </head>
@@ -20,14 +20,15 @@
   {% block content %}{% endblock %}
   
   <!-- JavaScript -->
-  <script src="{{ static_prefix }}/js/utils.js?v=1.0.7"></script>
+  <script src="{{ static_prefix }}/js/utils.js?v=1.0.8"></script>
   <!-- The calculation runs in a Web Worker that loads Pyodide (Python in the browser) from a pinned
        release; the worker checks the integrity hash of the loader script before running it -->
   <script src="{{ static_prefix }}/js/static_engine.js?v=2.0.2"
           data-pyodide-url="{{ pyodide_url }}"
           data-pyodide-sri="{{ pyodide_sri }}"
           data-worker-url="{{ static_prefix }}/js/calc_worker.js?v=1.0.1"></script>
-  <script src="{{ static_prefix }}/js/ui.js?v=1.1.3"></script>
+  <script src="{{ static_prefix }}/js/pins.js?v=1.0.0"></script>
+  <script src="{{ static_prefix }}/js/ui.js?v=1.1.4"></script>
   
   {% block extra_js %}{% endblock %}
 </body>
