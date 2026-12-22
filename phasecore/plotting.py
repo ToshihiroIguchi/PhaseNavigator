@@ -32,6 +32,12 @@ _TETRAHEDRON = np.array(
 )
 
 
+# Plotly draws 3D markers as text glyphs, about 3.6 (circle) and 2.9 (diamond) times larger than
+# 2D markers of the same size. These factors give them the same size on the screen.
+_CIRCLE_SCALE_3D = 0.275
+_DIAMOND_SCALE_3D = 0.345
+
+
 def htmlify(formula: str) -> str:
     """
     Put the numbers of a formula in subscript tags.
@@ -134,7 +140,7 @@ def _marker_group(
         hull: The phase diagram.
         cutoff: Upper limit of the colour scale (eV/atom).
         stable: True for the stable group.
-        scale: Factor applied to the marker sizes (3D markers look larger than 2D ones).
+        scale: Factor applied to the marker size (see ``_CIRCLE_SCALE_3D``).
 
     Returns:
         Keys to merge into a Plotly trace.
@@ -482,9 +488,9 @@ def _quaternary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
         {"type": "scatter3d", "mode": "lines", **segments(ties), "line": {"color": LINE_COLOR, "width": 3},
          "hoverinfo": "skip", "showlegend": False},
         {"type": "scatter3d", "mode": "markers", **xyz(stable),
-         **_marker_group("Stable", stable, np.zeros(len(stable)), hull, cutoff, True, scale=0.5)},
+         **_marker_group("Stable", stable, np.zeros(len(stable)), hull, cutoff, True, scale=_CIRCLE_SCALE_3D)},
         {"type": "scatter3d", "mode": "markers", **xyz(unstable),
-         **_marker_group("Above Hull", unstable, above, hull, cutoff, False, scale=0.5)},
+         **_marker_group("Above Hull", unstable, above, hull, cutoff, False, scale=_DIAMOND_SCALE_3D)},
         {"type": "scatter3d", "mode": "text", "name": "Labels (stable)", **xyz(inner),
          "text": [htmlify(p.entry.formula) for p in inner], "textfont": {"size": 11},
          "hoverinfo": "skip", "showlegend": False},
@@ -495,6 +501,8 @@ def _quaternary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
     hidden = {"visible": False, "showgrid": False, "zeroline": False, "showbackground": False}
     layout = _base_layout()
     layout["margin"] = {"b": 0, "l": 0, "r": 0, "t": 30}
+    # The legend is drawn in 2D, where the scaled-down marker sizes would be hard to see.
+    layout["legend"]["itemsizing"] = "constant"
     layout["scene"] = {"xaxis": hidden, "yaxis": hidden, "zaxis": hidden, "aspectmode": "data",
                        "camera": {"eye": {"x": 1.4, "y": -1.4, "z": 0.9}}}
     return {"data": data, "layout": layout}

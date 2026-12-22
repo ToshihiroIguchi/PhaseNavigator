@@ -189,6 +189,25 @@ def test_only_phase_markers_react_to_the_pointer(dataset, formulas):
         assert trace["hoverinfo"] == ("text" if trace["mode"] == "markers" else "skip")
 
 
+def test_quaternary_markers_are_drawn_as_large_as_ternary_ones(dataset):
+    """Plotly enlarges 3D markers (measured in plotly.js 3.6.0), so their sizes are scaled down to match."""
+    def sizes(formulas):
+        """Return the marker sizes of a diagram by group name."""
+        data = generate_diagram(dataset, formulas, 0, 0.2, "GGA_GGA_U")["plot"]["data"]
+        return {trace["name"]: trace["marker"]["size"] for trace in data if trace["mode"] == "markers"}
+
+    flat, solid = sizes(["Fe", "Al", "O"]), sizes(["Fe", "Al", "O", "C"])
+    # Drawn width in px per unit of size: circles 1.0 in 2D and 3.63 in 3D, diamonds 1.29 and 3.75.
+    assert solid["Stable"] * 3.63 == pytest.approx(flat["Stable"] * 1.0, rel=0.05)
+    assert solid["Above Hull"] * 3.75 == pytest.approx(flat["Above Hull"] * 1.29, rel=0.05)
+
+
+def test_quaternary_legend_keeps_readable_symbols(dataset):
+    """The legend does not shrink together with the 3D markers."""
+    layout = generate_diagram(dataset, ["Fe", "Al", "O", "C"], 0, 0.2, "GGA_GGA_U")["plot"]["layout"]
+    assert layout["legend"]["itemsizing"] == "constant"
+
+
 def test_terminal_without_entry_is_reported(dataset):
     """A terminal formula missing from the data is named in the error."""
     with pytest.raises(ValueError, match="No entry found for 'Fe5O7'"):

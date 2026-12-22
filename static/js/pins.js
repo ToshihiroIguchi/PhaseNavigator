@@ -169,8 +169,8 @@ class PinBoard {
     const box = scene.container.getBoundingClientRect();
     const markers = this.plotDiv.data.flatMap((trace, curveNumber) => {
       if (!trace.customdata || trace.visible === 'legendonly') return [];
-      // Plotly draws a 3D marker with a radius of about 1.75 px per unit of size.
-      const radius = trace.marker.size * 1.75;
+      // Plotly draws a 3D marker with a radius of about 1.8 px per unit of size.
+      const radius = trace.marker.size * 1.8;
       return Array.from(trace.x, (x, pointNumber) => {
         const position = [x, trace.y[pointNumber], trace.z[pointNumber]].map((v, i) => v * scene.dataScale[i]);
         const screen = projectToScreen(scene.glplot.cameraParams, position, box.width, box.height);
