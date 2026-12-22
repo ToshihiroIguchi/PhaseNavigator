@@ -8,7 +8,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 0.8rem;
   margin-bottom: 0.4rem;
-  align-items: end;
+  align-items: start;
 }
 
 .form-group-half {
@@ -502,6 +502,12 @@ input::placeholder {
 
 .phase-table tbody tr:hover {
   background: var(--gray-50);
+}
+
+/* Keep subscripts from making their line taller */
+.formula-cell sub,
+.hint sub {
+  line-height: 0;
 }
 
 .formula-cell {

@@ -90,6 +90,9 @@ Example inputs: `Li2O, CoO2, MnO2` (battery materials), `BaO, TiO2, SiO2`
 **Limitations**: the energies are DFT values at 0 K and 0 atm, finite-temperature
 effects are approximated by a descriptor meant for solid phases, configurational
 entropy of solid solutions is not included, and kinetic effects are not considered.
+Liquids are not modeled. R2SCAN data covers far fewer phases than GGA/GGA+U (most of
+its materials are excluded by license), especially for four elements, so competing
+phases may be missing and an unstable phase can look stable; compare with GGA/GGA+U.
 
 ## Development
 

@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from phasecore.plotting import htmlify
+
 UTILS_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "utils.js"
 PINS_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "pins.js"
 UI_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "ui.js"
@@ -245,3 +247,36 @@ PIN_BOARD = """
 def test_pins_of_a_3d_diagram(node, actions, expected):
     """Each click acts on the phase at its own position, and Esc spares the pins while editing."""
     assert run_utils(node, PIN_BOARD % actions) == expected
+
+
+@pytest.mark.parametrize(
+    "corrections, temperature, expected",
+    [
+        ("[0, -0.4]", 0, "Some entries include"),
+        ("[0, 0]", 0, "No empirical energy corrections"),
+        ("[0, 0]", 1000, "Any Materials Project corrections are already part"),
+    ],
+)
+def test_correction_note_does_not_deny_corrections_at_finite_temperature(node, corrections, temperature, expected):
+    """Finite-temperature rows always have correction 0, which must not read as "none applied"."""
+    rows = f"{corrections}.map((correction) => ({{ correction }}))"
+
+    assert run_utils(node, f"describeCorrections({rows}, {temperature})").startswith(expected)
+
+
+def test_data_source_shows_the_date_of_the_data_set_used(node):
+    """The result names the version and download date, and copes with missing metadata."""
+    data = "{ retrieved_at: '2026-11-22T12:16:35Z', database_version: '2026.09.28' }"
+
+    assert run_utils(node, f"describeDataSource({data})") == (
+        "Materials Project, database version 2026.09.28, downloaded 2026-11-22."
+    )
+    assert run_utils(node, "describeDataSource(undefined)") == "Materials Project."
+
+
+@pytest.mark.parametrize("formula", ["Fe2O3", "Ca(OH)2", "Li0.5CoO2", "Al", "Al13Fe4"])
+def test_table_subscripts_match_the_diagram_labels(node, formula):
+    """The table splits a formula into the same subscripts as the diagram labels."""
+    parts = run_utils(node, f"splitFormula({json.dumps(formula)})")
+
+    assert "".join(f"<sub>{p['text']}</sub>" if p["subscript"] else p["text"] for p in parts) == htmlify(formula)

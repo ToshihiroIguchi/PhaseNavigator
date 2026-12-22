@@ -144,3 +144,46 @@ function getFunctionalSuffix(mpId) {
   const match = mpId.match(/-r2SCAN|-GGA\+U|-GGA|-scan|-pbe|-hsesol/gi);
   return match ? match[0] : '';
 }
+
+/**
+ * Explain how empirical energy corrections enter the listed phases.
+ * Finite-temperature rows always carry a correction of 0 because the correction is
+ * already part of the free energy, so the values cannot be used there.
+ * @param {{correction: number}[]} phaseInfo - Rows of the phase table.
+ * @param {number} temperature - Temperature in kelvin (0 for 0 K).
+ * @returns {string} One sentence for the result summary.
+ */
+function describeCorrections(phaseInfo, temperature) {
+  if (temperature > 0) {
+    return 'Any Materials Project corrections are already part of the 0 K energies behind these free energies ' +
+      'and are not listed separately.';
+  }
+  return phaseInfo.some((phase) => phase.correction !== 0)
+    ? 'Some entries include empirical energy corrections (Materials Project compatibility scheme).'
+    : 'No empirical energy corrections were applied to these entries.';
+}
+
+/**
+ * Name the data snapshot a result was calculated from.
+ * @param {{retrieved_at?: string, database_version?: string}} [data] - Data set metadata.
+ * @returns {string} Source, database version and download date, as far as known.
+ */
+function describeDataSource(data) {
+  const { retrieved_at: retrievedAt, database_version: version } = data || {};
+  const parts = ['Materials Project'];
+  if (version) parts.push(`database version ${version}`);
+  if (retrievedAt) parts.push(`downloaded ${retrievedAt.slice(0, 10)}`);
+  return `${parts.join(', ')}.`;
+}
+
+/**
+ * Split a formula into plain and subscript parts (same rule as htmlify in phasecore/plotting.py).
+ * @param {string} formula - Formula such as "Fe2O3".
+ * @returns {{text: string, subscript: boolean}[]} The parts in order.
+ */
+function splitFormula(formula) {
+  return String(formula)
+    .split(/(\d+(?:\.\d+)?)/)
+    .filter((text) => text !== '')
+    .map((text) => ({ text, subscript: /^\d/.test(text) }));
+}
