@@ -19,6 +19,8 @@ class UIManager {
       formulasInput: document.getElementById('formulas'),
       eCutInput: document.getElementById('e-cut'),
       functionalSelect: document.getElementById('functional'),
+      r2scanNote: document.getElementById('r2scan-note'),
+      firstRunNote: document.getElementById('first-run-note'),
       
       // Temperature controls
       tempToggle: document.getElementById('temp-toggle'),
@@ -74,7 +76,11 @@ class UIManager {
     // Form input changes
     this.elements.formulasInput.addEventListener('input', () => this.handleFormInputChange());
     this.elements.eCutInput.addEventListener('input', () => this.handleFormInputChange());
-    this.elements.functionalSelect.addEventListener('change', () => this.handleFormInputChange());
+    this.elements.functionalSelect.addEventListener('change', () => {
+      this.handleFormInputChange();
+      this.updateFunctionalNote();
+    });
+    this.updateFunctionalNote();
   }
 
   initializeTemperatureControls() {
@@ -106,17 +112,24 @@ class UIManager {
         const firstEnabled = Array.from(select.options).find((option) => !option.disabled);
         if (firstEnabled) select.value = firstEnabled.value;
       }
+      // The selection may have changed above, or been restored by the browser on reload.
+      this.updateFunctionalNote();
 
       const snapshot = document.getElementById('data-snapshot');
       if (snapshot) {
-        const built = (manifest.built_at || '').slice(0, 10);
-        const version = manifest.database_version ? `database version ${manifest.database_version}, ` : '';
-        const scope = Array.isArray(manifest.scope) ? ` Elements covered: ${manifest.scope.join(', ')}.` : '';
-        snapshot.textContent = `Data snapshot: ${version}downloaded ${built}.${scope}`;
+        // Each data set has its own download date, which is shown with the results.
+        const version = manifest.database_version ? `Database version ${manifest.database_version}.` : '';
+        const scope = Array.isArray(manifest.scope) ? `Elements covered: ${manifest.scope.join(', ')}.` : '';
+        snapshot.textContent = [version, scope].filter(Boolean).join(' ');
       }
     } catch (error) {
       this.showError(error.message);
     }
+  }
+
+  /** Show the data-coverage note only while R2SCAN is selected. */
+  updateFunctionalNote() {
+    this.elements.r2scanNote.hidden = this.elements.functionalSelect.value !== 'R2SCAN';
   }
 
   updateTemperatureControls() {
@@ -376,11 +389,35 @@ class UIManager {
   }
 
   /**
-   * Create the energy-correction cell with an explanatory tooltip.
-   * @param {number} correction - Energy correction in eV.
+   * Create the formula cell with the numbers as subscripts, as in the diagram.
+   * Real <sub> elements are used so copied text stays a plain formula.
+   * @param {string} formula - Formula such as "Fe2O3".
    * @returns {HTMLTableCellElement} The new cell.
    */
-  createCorrectionCell(correction) {
+  createFormulaCell(formula) {
+    const td = this.createCell('', 'formula-cell');
+    splitFormula(formula).forEach(({ text, subscript }) => {
+      const node = document.createElement(subscript ? 'sub' : 'span');
+      node.textContent = text;
+      td.append(node);
+    });
+    return td;
+  }
+
+  /**
+   * Create the energy-correction cell with an explanatory tooltip.
+   * At finite temperature the correction is part of the free energy and its value is
+   * not available, so a dash is shown instead of a misleading zero.
+   * @param {number} correction - Energy correction in eV.
+   * @param {number} temperature - Temperature of the diagram in kelvin (0 for 0 K).
+   * @returns {HTMLTableCellElement} The new cell.
+   */
+  createCorrectionCell(correction, temperature) {
+    if (temperature > 0) {
+      const dash = this.createCell('–', 'energy-cell');
+      dash.title = 'Not listed separately at finite temperature';
+      return dash;
+    }
     const td = this.createCell(formatNumber(correction, 4), 'energy-cell');
     td.title = correction !== 0
       ? 'Energy correction for DFT systematic errors'
@@ -428,23 +465,11 @@ class UIManager {
     this.elements.phaseInfoContainer.style.display = 'block';
     
     // Update header
-    this.elements.phaseCount.textContent = `(${phaseInfo.length} phases)`;
+    this.elements.phaseCount.textContent = `(${phaseInfo.length} stable ${phaseInfo.length === 1 ? 'phase' : 'phases'})`;
     
     // Update summary
     const temp = metadata.temperature || 0;
     const tempText = temp === 0 ? '0 K' : `${temp} K (${Math.round(kelvinToCelsius(temp))} °C)`;
-    const hasCorrections = phaseInfo.some(phase => phase.correction !== 0);
-    const correctionNote = hasCorrections ?
-      'Some entries include empirical energy corrections (Materials Project compatibility scheme).' :
-      'No empirical energy corrections were applied to these entries.';
-    
-    // The data was filtered to CC BY 4.0 entries when it was downloaded.
-    let licenseNote = 'CC BY 4.0 data only.';
-    if (metadata.data) {
-      const retrieved = (metadata.data.retrieved_at || '').slice(0, 10);
-      const version = metadata.data.database_version ? `, database version ${metadata.data.database_version}` : '';
-      licenseNote = `CC BY 4.0 data only. Materials Project snapshot downloaded ${retrieved}${version}.`;
-    }
 
     const summaryLine = (label, text) => {
       const strong = document.createElement('strong');
@@ -458,9 +483,9 @@ class UIManager {
         `Energy cutoff = ${metadata.e_cut || 0} eV/atom`
       ),
       document.createElement('br'),
-      ...summaryLine('Energy Corrections:', correctionNote),
+      ...summaryLine('Energy Corrections:', describeCorrections(phaseInfo, temp)),
       document.createElement('br'),
-      ...summaryLine('Data License:', licenseNote)
+      ...summaryLine('Data:', describeDataSource(metadata.data))
     );
     
     // Clear existing table rows
@@ -481,11 +506,11 @@ class UIManager {
       }
       
       row.append(
-        this.createCell(phase.formula, 'formula-cell'),
+        this.createFormulaCell(phase.formula),
         this.createCell(phase.composition),
         this.createCell(formatNumber(phase.formation_energy_per_atom, 4), `energy-cell ${formationEnergyClass}`),
         this.createCell(formatNumber(phase.energy_per_atom, 4), 'energy-cell'),
-        this.createCorrectionCell(phase.correction),
+        this.createCorrectionCell(phase.correction, temp),
         this.createEntryIdCell(phase.entry_id)
       );
 
@@ -524,6 +549,7 @@ class UIManager {
       };
 
       const response = await StaticEngine.generate(requestData, (text) => this.setStatusText(text));
+      this.elements.firstRunNote.hidden = true; // the engine is loaded now
 
       const plotData = response.plot || response;
       const phaseInfo = response.phase_info || [];

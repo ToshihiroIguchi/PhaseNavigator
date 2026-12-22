@@ -159,3 +159,18 @@ def test_plot_and_formula_input_are_not_translated(built):
 
     assert 'id="plot" class="notranslate" translate="no"' in html
     assert 'placeholder="Fe2O3, Al2O3, SiO2"\n      translate="no"' in html
+
+
+def test_notes_are_accurate_and_not_repeated(built):
+    """Each note appears once, and the R2SCAN coverage note starts hidden."""
+    html = (built[0] / "index.html").read_text(encoding="utf-8")
+
+    assert html.count("CC BY 4.0") == 1  # only the credit in the footer
+    assert "liquids and gases are not included" not in html  # some gases are included
+    assert "Liquids and solid solutions are not modeled." in html
+    assert 'id="temp-hint"' in html and "treated as gases" in html
+    assert "CO<sub>2</sub>, H<sub>2</sub>O" in html
+    assert 'id="r2scan-note" hidden' in html
+    assert 'id="first-run-note"' in html
+    for hint in ("formulas-hint", "e-cut-hint", "functional-hint"):
+        assert f'aria-describedby="{hint}"' in html and f'id="{hint}"' in html

@@ -7,7 +7,7 @@
 
   <div class="info-compact">
     Generate solid phase diagrams from a downloaded Materials Project data snapshot. Everything is calculated in your browser.
-    <strong>Note:</strong> Only solid phases are calculated (liquids and gases are not included).
+    Liquids and solid solutions are not modeled.
   </div>
 
   <!-- Chemical Formulas -->
@@ -50,6 +50,7 @@
              aria-label="Temperature slider">
       <small id="temp-conversion">= 27 °C</small>
     </div>
+    <small class="hint" id="temp-hint">Approximate: solids use a model fitted to experiments; some compounds (e.g. <span class="notranslate" translate="no">CO<sub>2</sub>, H<sub>2</sub>O</span>) are treated as gases with experimental data.</small>
   </div>
 
   <!-- Advanced Settings -->
@@ -69,10 +70,11 @@
         />
         <span class="suffix" aria-hidden="true">eV/atom</span>
       </div>
+      <small class="hint" id="e-cut-hint">Also plots unstable phases up to this energy above the hull.</small>
     </div>
     <div class="form-group-half">
       <label for="functional">DFT Functional</label>
-      <select id="functional" name="functional">
+      <select id="functional" name="functional" aria-describedby="functional-hint">
         <option value="R2SCAN" {% if functional == "R2SCAN" %}selected{% endif %}>
           R2SCAN
         </option>
@@ -80,11 +82,10 @@
           GGA/GGA+U
         </option>
       </select>
+      <!-- Shown by ui.js only while R2SCAN is selected -->
+      <small class="hint" id="functional-hint" role="status"><span id="r2scan-note" hidden>R2SCAN data covers far fewer phases than GGA/GGA+U, so competing phases may be missing.</span></small>
     </div>
   </div>
-  <small class="hint" id="e-cut-hint"><strong>Energy cutoff:</strong> also plots unstable phases up to this energy above the hull (eV/atom); the table lists stable phases only.</small>
-
-  <small class="hint" id="data-source-hint"><strong>Data source:</strong> only CC BY 4.0 data is used.</small>
 
   <!-- Hidden input for final temperature value -->
   <input type="hidden" id="temp" name="temp" value="{{ temp or 0 }}">
@@ -98,7 +99,7 @@
     </span>
   </button>
 
-  <div class="info">
-    <strong>Note:</strong> The first calculation downloads the calculation engine (about 30 MB); later ones are much faster.
+  <div class="info" id="first-run-note">
+    The first calculation downloads the calculation engine (about 30 MB); later ones are much faster.
   </div>
 </div>
