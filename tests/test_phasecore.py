@@ -171,6 +171,24 @@ def test_figure_uses_the_right_trace_types(dataset, formulas, expected_types):
     assert "Xf" not in json.dumps(plot)  # no leaked dummy species
 
 
+@pytest.mark.parametrize("formulas", [["Al2O3", "Fe2O3"], ["Al", "Fe", "O2"]])
+def test_markers_carry_the_entry_id_of_their_hover_text(dataset, formulas):
+    """Pinned phases are linked by customdata, which must match the ID line of the hover text."""
+    figure = generate_diagram(dataset, formulas, 0, 0.2, "GGA_GGA_U")["plot"]
+    groups = [trace for trace in figure["data"] if "customdata" in trace]
+    assert [trace["name"] for trace in groups] == ["Stable", "Above Hull"]
+    for trace in groups:
+        assert trace["customdata"] == [text.split("<br>")[1] for text in trace["hovertext"]]
+
+
+@pytest.mark.parametrize("formulas", [["Al2O3", "Fe2O3"], ["Al", "Fe", "O2"], ["Fe", "Al", "O", "C"]])
+def test_only_phase_markers_react_to_the_pointer(dataset, formulas):
+    """Lines and labels are skipped, so they cannot take a hover or click from the phase below them."""
+    figure = generate_diagram(dataset, formulas, 0, 0.2, "GGA_GGA_U")["plot"]
+    for trace in figure["data"]:
+        assert trace["hoverinfo"] == ("text" if trace["mode"] == "markers" else "skip")
+
+
 def test_terminal_without_entry_is_reported(dataset):
     """A terminal formula missing from the data is named in the error."""
     with pytest.raises(ValueError, match="No entry found for 'Fe5O7'"):

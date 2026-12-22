@@ -158,6 +158,8 @@ def _marker_group(
         "marker": marker,
         "hovertext": [_hover(hull, p, float(a)) for p, a in zip(points, above)],
         "hoverinfo": "text",
+        # Entry IDs, used by the page to link pinned phases to the Materials Project.
+        "customdata": [p.entry.entry_id for p in points],
     }
 
 
@@ -221,7 +223,7 @@ def _binary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
     low = min(sy + uy + [0.0])
     data: List[Dict[str, Any]] = [
         {"type": "scatter", "mode": "lines", "x": sx, "y": sy, "line": {"color": LINE_COLOR, "width": 3},
-         "hoverinfo": "none", "showlegend": False},
+         "hoverinfo": "skip", "showlegend": False},
         {"type": "scatter", "mode": "text", "name": "Labels (stable)", "x": ix, "y": [v - 0.04 * max(1e-9, -low) - 0.01 for v in iy],
          "text": [htmlify(p.entry.formula) for p in inner], "textposition": "bottom center",
          "hoverinfo": "skip", "showlegend": False},
@@ -423,7 +425,7 @@ def _ternary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
     placements = _place_ternary_labels(inner, _edges(hull))
     data: List[Dict[str, Any]] = [
         {"type": "scatterternary", "mode": "lines", "a": line_a, "b": line_b, "c": line_c,
-         "line": {"color": LINE_COLOR, "width": 1.5}, "hoverinfo": "none", "showlegend": False},
+         "line": {"color": LINE_COLOR, "width": 1.5}, "hoverinfo": "skip", "showlegend": False},
         {"type": "scatterternary", "mode": "markers", **abc(stable),
          **_marker_group("Stable", stable, np.zeros(len(stable)), hull, cutoff, True)},
         {"type": "scatterternary", "mode": "markers", **abc(unstable),
@@ -476,9 +478,9 @@ def _quaternary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
     labels = _terminal_labels(hull)
     data: List[Dict[str, Any]] = [
         {"type": "scatter3d", "mode": "lines", **segments(frame), "line": {"color": "#999999", "width": 2},
-         "hoverinfo": "none", "showlegend": False},
+         "hoverinfo": "skip", "showlegend": False},
         {"type": "scatter3d", "mode": "lines", **segments(ties), "line": {"color": LINE_COLOR, "width": 3},
-         "hoverinfo": "none", "showlegend": False},
+         "hoverinfo": "skip", "showlegend": False},
         {"type": "scatter3d", "mode": "markers", **xyz(stable),
          **_marker_group("Stable", stable, np.zeros(len(stable)), hull, cutoff, True, scale=0.5)},
         {"type": "scatter3d", "mode": "markers", **xyz(unstable),

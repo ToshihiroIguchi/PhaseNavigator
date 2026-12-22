@@ -127,6 +127,17 @@ function cleanMpId(mpId) {
   return mpId.replace(/-r2SCAN|-GGA\+U|-GGA|-scan|-pbe|-hsesol/gi, '');
 }
 
+/**
+ * Build the Materials Project page address of an entry.
+ * @param {string} entryId - Entry ID such as "mp-1234-GGA+U".
+ * @returns {string|null} The URL, or null when the ID does not match the expected pattern.
+ */
+function materialUrl(entryId) {
+  const cleanId = cleanMpId(entryId);
+  if (!/^(mp|mvc)-\d+$/.test(cleanId || '')) return null;
+  return `https://next-gen.materialsproject.org/materials/${cleanId}`;
+}
+
 // Get functional suffix from MP ID
 function getFunctionalSuffix(mpId) {
   if (!mpId || mpId === 'Unknown') return '';

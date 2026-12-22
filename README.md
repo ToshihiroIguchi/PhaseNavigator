@@ -27,7 +27,8 @@ application server.
   of Bartel et al. (2018)
 - **Energy cutoff**: also plots unstable phases up to a chosen energy above the hull
 - **Functional choice**: GGA/GGA+U or R2SCAN data
-- **Interactive plots**: Plotly diagrams with zoom, pan, rotation, and hover details
+- **Interactive plots**: Plotly diagrams with zoom, pan, rotation, and hover details;
+  click phases to pin their details (with Materials Project links) and compare them
 - **Simple hosting**: any static web server works; a standard-library server for
   local and LAN use is included
 
