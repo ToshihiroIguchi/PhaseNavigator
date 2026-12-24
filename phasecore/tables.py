@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict
 
 _DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -35,9 +35,6 @@ G_GASES: Dict[str, Dict[str, float]] = _load("nist_gas_gf.json")
 
 # {"Fe": 55.845, ...}: atomic masses in amu.
 ATOMIC_MASSES: Dict[str, float] = _load("elements.json")
-
-# Temperatures (K) at which G_ELEMS is tabulated, ascending.
-GIBBS_TEMPERATURES: List[float] = sorted(float(t) for t in G_ELEMS)
 
 # Elements that have finite-temperature reference data.
 GIBBS_ELEMENTS = frozenset(next(iter(G_ELEMS.values())))

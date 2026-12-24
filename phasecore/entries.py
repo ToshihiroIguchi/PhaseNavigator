@@ -131,6 +131,12 @@ class Dataset:
         self._element_sets: List[FrozenSet[str]] = [frozenset(rec[1]) for rec in records]
 
     def __len__(self) -> int:
+        """
+        Count the records.
+
+        Returns:
+            Number of entries in the dataset.
+        """
         return len(self.records)
 
     @classmethod

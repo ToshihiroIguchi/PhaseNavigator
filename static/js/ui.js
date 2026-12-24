@@ -2,7 +2,9 @@
  * UI management and interactions
  */
 
+/** Connects the form, the calculation engine and the result area of the page. */
 class UIManager {
+  /** Look up the page elements, attach the listeners and prepare the engine. */
   constructor() {
     this.isSubmitting = false;
     this.statusTimer = null;
@@ -15,6 +17,10 @@ class UIManager {
     this.initializeEngine();
   }
 
+  /**
+   * Look up the page elements used by this class.
+   * @returns {Object} Elements by name.
+   */
   initializeElements() {
     return {
       // Form elements
@@ -56,6 +62,11 @@ class UIManager {
     };
   }
 
+  /**
+   * Wait until the Plotly script has been loaded.
+   * @param {number} [maxWait=5000] - Longest time to wait in milliseconds.
+   * @returns {Promise<boolean>} True when Plotly is available.
+   */
   async ensurePlotlyAvailable(maxWait = 5000) {
     const start = Date.now();
     while (typeof Plotly === 'undefined' && (Date.now() - start) < maxWait) {
@@ -64,6 +75,7 @@ class UIManager {
     return typeof Plotly !== 'undefined';
   }
 
+  /** Attach the listeners of the form and the report button. */
   initializeEventListeners() {
     // Form submission
     this.elements.submitBtn.addEventListener('click', () => this.handleSubmit());
@@ -78,16 +90,11 @@ class UIManager {
     this.elements.tempInput.addEventListener('input', () => this.previewTemperatureInput());
     this.elements.tempInput.addEventListener('blur', () => this.validateTemperatureInput());
     
-    // Form input changes
-    this.elements.formulasInput.addEventListener('input', () => this.handleFormInputChange());
-    this.elements.eCutInput.addEventListener('input', () => this.handleFormInputChange());
-    this.elements.functionalSelect.addEventListener('change', () => {
-      this.handleFormInputChange();
-      this.updateFunctionalNote();
-    });
+    this.elements.functionalSelect.addEventListener('change', () => this.updateFunctionalNote());
     this.updateFunctionalNote();
   }
 
+  /** Start at 0 K with the temperature controls hidden and set to 300 K. */
   initializeTemperatureControls() {
     this.elements.tempControls.style.display = 'none';
     this.elements.finalTempInput.value = '0';
@@ -137,22 +144,14 @@ class UIManager {
     this.elements.r2scanNote.hidden = this.elements.functionalSelect.value !== 'R2SCAN';
   }
 
+  /** Show or hide the temperature controls and update the submitted temperature. */
   updateTemperatureControls() {
     const isChecked = this.elements.tempToggle.checked;
-    console.log('Temperature toggle changed to:', isChecked);
-    
     this.elements.tempControls.style.display = isChecked ? 'block' : 'none';
-    this.elements.finalTempInput.value = isChecked ? this.getKelvinValue() : '0';
-    
-    if (isChecked && !this.elements.tempInput.value) {
-      this.elements.tempInput.value = '300';
-      this.elements.tempSlider.value = '300';
-      this.elements.finalTempInput.value = '300';
-    }
-    
-    // Update unit buttons when controls are shown
     if (isChecked) {
-      this.updateUnitLabels(this.isKelvin());
+      this.validateTemperatureInput();
+    } else {
+      this.elements.finalTempInput.value = '0';
     }
   }
 
@@ -186,36 +185,20 @@ class UIManager {
    */
   updateTemperatureInputs(isKelvin) {
     const currentValue = parseInt(this.elements.tempInput.value, 10) || (isKelvin ? 27 : 300);
-    let newValue, newMin, newMax, step;
-
-    if (isKelvin) {
-      newValue = celsiusToKelvin(currentValue);
-      newMin = 300;
-      newMax = 2000;
-      step = 10;
-    } else {
-      newValue = kelvinToCelsius(currentValue);
-      newMin = 27;
-      newMax = 1727;
-      step = 5;
-    }
-
-    newValue = Math.round(Math.min(newMax, Math.max(newMin, newValue)));
+    const converted = isKelvin ? celsiusToKelvin(currentValue) : kelvinToCelsius(currentValue);
+    const newValue = Math.round(clampTemperature(converted, this.tempUnit));
+    const { min, max, step } = TEMPERATURE_LIMITS[this.tempUnit];
 
     // Set the slider bounds before its value so the value is not clamped
     // against the previous unit's range.
-    this.elements.tempSlider.min = newMin;
-    this.elements.tempSlider.max = newMax;
-    this.elements.tempSlider.step = step;
-    this.elements.tempInput.min = newMin;
-    this.elements.tempInput.max = newMax;
-    this.elements.tempInput.step = step;
+    [this.elements.tempSlider, this.elements.tempInput].forEach((input) => {
+      input.min = min;
+      input.max = max;
+      input.step = step;
+    });
     this.elements.tempInput.value = newValue;
     this.elements.tempSlider.value = newValue;
-    
-    if (this.elements.tempToggle.checked) {
-      this.elements.finalTempInput.value = this.getKelvinValue();
-    }
+    this.syncFinalTemperature();
   }
 
   /**
@@ -229,6 +212,7 @@ class UIManager {
     });
   }
 
+  /** Show the entered temperature in the other unit. */
   updateTemperatureConversion() {
     const isKelvin = this.isKelvin();
     const currentValue = parseInt(this.elements.tempInput.value, 10) || 300;
@@ -245,18 +229,28 @@ class UIManager {
     this.elements.tempConversion.textContent = conversionText;
   }
 
+  /**
+   * Read the entered temperature.
+   * @returns {number} Temperature in kelvin.
+   */
   getKelvinValue() {
     const isKelvin = this.isKelvin();
     const currentValue = parseInt(this.elements.tempInput.value, 10) || 300;
     return isKelvin ? currentValue : Math.round(celsiusToKelvin(currentValue));
   }
 
-  syncTemperatureValues() {
-    const value = this.elements.tempSlider.value;
-    this.elements.tempInput.value = value;
+  /** Copy the entered temperature to the submitted value while the temperature is enabled. */
+  syncFinalTemperature() {
     if (this.elements.tempToggle.checked) {
       this.elements.finalTempInput.value = this.getKelvinValue();
     }
+  }
+
+  /** Follow the slider with the number field and the dependent values. */
+  syncTemperatureValues() {
+    const value = this.elements.tempSlider.value;
+    this.elements.tempInput.value = value;
+    this.syncFinalTemperature();
     this.updateTemperatureConversion();
   }
 
@@ -268,12 +262,8 @@ class UIManager {
   previewTemperatureInput() {
     const typed = parseInt(this.elements.tempInput.value, 10);
     if (Number.isNaN(typed)) return;
-    const min = this.isKelvin() ? 300 : 27;
-    const max = this.isKelvin() ? 2000 : 1727;
-    this.elements.tempSlider.value = Math.min(max, Math.max(min, typed));
-    if (this.elements.tempToggle.checked) {
-      this.elements.finalTempInput.value = this.getKelvinValue();
-    }
+    this.elements.tempSlider.value = clampTemperature(typed, this.tempUnit);
+    this.syncFinalTemperature();
     this.updateTemperatureConversion();
   }
 
@@ -281,32 +271,12 @@ class UIManager {
    * Clamp the typed temperature to the allowed range for the current unit.
    */
   validateTemperatureInput() {
-    const isKelvin = this.isKelvin();
-    let value = this.elements.tempInput.value;
-    
-    if (value === '') {
-      value = isKelvin ? '300' : '27';
-    }
-    
-    if (isKelvin) {
-      value = Math.min(2000, Math.max(300, parseInt(value, 10) || 300));
-    } else {
-      value = Math.min(1727, Math.max(27, parseInt(value, 10) || 27));
-    }
-    
+    const typed = parseInt(this.elements.tempInput.value, 10) || TEMPERATURE_LIMITS[this.tempUnit].min;
+    const value = clampTemperature(typed, this.tempUnit);
     this.elements.tempInput.value = value;
     this.elements.tempSlider.value = value;
-    
-    if (this.elements.tempToggle.checked) {
-      this.elements.finalTempInput.value = this.getKelvinValue();
-    }
-    
+    this.syncFinalTemperature();
     this.updateTemperatureConversion();
-  }
-
-  handleFormInputChange() {
-    // Update any UI elements that depend on form state
-    console.log('Form input changed');
   }
 
   /**
@@ -374,6 +344,7 @@ class UIManager {
     this.elements.plotDiv.classList.remove('is-stale');
   }
 
+  /** Hide the phase table. */
   hidePhaseInfo() {
     this.elements.phaseInfoContainer.style.display = 'none';
   }
@@ -434,16 +405,10 @@ class UIManager {
    * @returns {HTMLTableCellElement} The new cell.
    */
   createEntryIdCell(entryId) {
-    const td = document.createElement('td');
-    td.className = 'entry-id-cell';
-    td.translate = false;
+    const td = this.createCell(entryId || 'Unknown', 'entry-id-cell');
     const cleanId = cleanMpId(entryId);
     const url = materialUrl(entryId);
-
-    if (!url) {
-      td.textContent = entryId || 'Unknown';
-      return td;
-    }
+    if (!url) return td;
 
     const suffix = getFunctionalSuffix(entryId);
     const link = document.createElement('a');
@@ -458,10 +423,15 @@ class UIManager {
       small.textContent = suffix;
       link.append(small);
     }
-    td.append(link);
+    td.replaceChildren(link);
     return td;
   }
 
+  /**
+   * Fill in and show the result summary and the phase table.
+   * @param {Object[]} phaseInfo - Stable phases of the result.
+   * @param {Object} metadata - Metadata of the result.
+   */
   displayPhaseInformation(phaseInfo, metadata) {
     // Show the container
     this.elements.phaseInfoContainer.style.display = 'block';

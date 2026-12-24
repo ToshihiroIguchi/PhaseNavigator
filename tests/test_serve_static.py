@@ -65,15 +65,20 @@ def test_listens_on_this_computer_only_unless_lan_is_requested(site, monkeypatch
     bound = []
 
     def fake_make_server(directory, host, port):
+        """Record the address instead of opening a socket."""
         bound.append(host)
 
         class Fake:
+            """Server that stops at once."""
+
             server_address = (host, 8080)
 
             def serve_forever(self):
+                """Act as if Ctrl+C was pressed."""
                 raise KeyboardInterrupt
 
             def server_close(self):
+                """Do nothing; no socket is open."""
                 pass
 
         return Fake()

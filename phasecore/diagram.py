@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Sequence
 
 from .entries import Dataset, Entry
 from .formula import parse_formula
-from .gibbs import check_temperature, gibbs_entries, unsupported_elements
+from .gibbs import check_elements, check_temperature, gibbs_entries
 from .hull import CompoundHull
 from .plotting import build_figure
 
@@ -62,7 +62,7 @@ def phase_info(hull: CompoundHull, temperature: int) -> List[Dict[str, Any]]:
         temperature: Temperature in kelvin, copied into each row.
 
     Returns:
-        One dict per stable phase, in the same shape as the server's ``PhaseInfo``.
+        One dict per stable phase: a row of the phase table on the page.
     """
     rows = []
     for point in hull.stable_points:
@@ -102,7 +102,7 @@ def generate_diagram(
         functional: One of ``FUNCTIONAL_THERMO_TYPES``.
 
     Returns:
-        A dict shaped like the server response: ``plot``, ``phase_info`` and ``metadata``.
+        A JSON-serializable dict with the keys ``plot``, ``phase_info`` and ``metadata``.
 
     Raises:
         ValueError: With a user-facing message if the input is invalid, the data has
@@ -113,12 +113,7 @@ def generate_diagram(
     elements = sorted({el for terminal in terminals for el in terminal})
 
     if temperature > 0:
-        missing = unsupported_elements(elements)
-        if missing:
-            raise ValueError(
-                f"Finite-temperature data is not available for {', '.join(missing)}. "
-                "Use 0 K or remove these elements."
-            )
+        check_elements(elements)
 
     scope = dataset.meta.get("scope", "all")
     if scope != "all" and not set(elements) <= set(scope):
@@ -144,8 +139,6 @@ def generate_diagram(
             "e_cut": energy_cutoff,
             "functional": functional,
             "num_phases": len(rows),
-            "excluded_non_commercial": 0,
-            "include_non_commercial": False,
             "data": {key: dataset.meta.get(key) for key in ("thermo_type", "retrieved_at", "database_version", "scope")},
         },
     }

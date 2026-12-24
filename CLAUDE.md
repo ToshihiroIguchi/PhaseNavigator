@@ -55,6 +55,8 @@ Guidance for Claude Code (and any AI assistant) working in this repository.
 
 - Run the test suite (`./test.sh` or `.\test.ps1`) after any code modification to
   catch regressions.
+- The tests of the browser code need Node.js on PATH; without it they are skipped, so
+  report that when it happens.
 - Add unit tests under `tests/` for every new feature.
 
 ## 4. Dependency Management

@@ -1,6 +1,6 @@
 """Compound phase diagrams: convex hull in the space spanned by terminal formulas.
 
-This reproduces what the server does with pymatgen's ``CompoundPhaseDiagram``
+This reproduces pymatgen's ``CompoundPhaseDiagram``
 (``normalize_terminal_compositions=True``) using numpy and scipy only:
 
 1. every entry is rewritten in terms of the terminal compositions (entries outside
