@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="static/logo.png" alt="PhaseNavigator logo" height="120">
+  <img src="static/logo.png" alt="PhaseNavigator logo" width="500">
 </p>
 
 # PhaseNavigator

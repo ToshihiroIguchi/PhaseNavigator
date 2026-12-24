@@ -1,5 +1,6 @@
 """Tests for the static site: generated page and browser bundle."""
 import json
+import re
 import subprocess
 import sys
 import zipfile
@@ -174,3 +175,14 @@ def test_notes_are_accurate_and_not_repeated(built):
     assert 'id="first-run-note"' in html
     for hint in ("formulas-hint", "e-cut-hint", "functional-hint"):
         assert f'aria-describedby="{hint}"' in html and f'id="{hint}"' in html
+
+
+def test_site_name_is_one_word_and_not_translated(built):
+    """The name has no space, and browser translation leaves every occurrence of it alone."""
+    html = (built[0] / "index.html").read_text(encoding="utf-8")
+
+    assert re.search(r"phase(\s|-|&nbsp;)+navigator", html, re.IGNORECASE) is None
+    assert '<title class="notranslate" translate="no">PhaseNavigator' in html
+    assert '<h1 class="notranslate" translate="no">PhaseNavigator</h1>' in html
+    # The icon is decorative: alternative text would be translated and repeat the heading.
+    assert re.search(r'<img src="static/icon\.png[^"]*" alt=""', html)
