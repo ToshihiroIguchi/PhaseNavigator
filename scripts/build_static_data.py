@@ -8,18 +8,18 @@ Only materials whose license is CC BY 4.0 are written. A material is dropped whe
 license is anything else (including CC BY-NC, e.g. GNoME) or when the license cannot be
 determined, so unknown cases fail closed.
 
-The API key is read from the ``MP_API_KEY`` environment variable or from a key file
-given with ``--key-file``; it is never printed or stored. Keep the key file outside the
-repository.
+The API key is read from a key file given with ``--key-file``, then from the
+``MP_API_KEY`` environment variable, then from a hidden prompt; it is never printed or
+stored. Keep the key file outside the repository.
 
 Examples (run from the repository root with the project virtual environment's Python)::
 
-    python -m scripts.build_static_data --key-file /path/to/key.txt --elements Al,Fe,O
+    python -m scripts.build_static_data --elements Al,Fe,O
     python -m scripts.build_static_data --key-file /path/to/key.txt --all
 
-A full download covers about 150,000 to 180,000 entries per thermo type and takes a
-long time; use ``--elements`` for a quick, small build. Materials Project also
-publishes bulk data on AWS Open Data, which is the better source for a full build.
+A full download checks about 150,000 materials per thermo type and takes a long time;
+use ``--elements`` for a quick, small build. Materials Project also publishes bulk data
+on AWS Open Data, which is the better source for a full build.
 """
 from __future__ import annotations
 
@@ -36,18 +36,23 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
 
+from phasecore.diagram import FUNCTIONAL_THERMO_TYPES
 from phasecore.entries import RECORD_FIELDS, SCHEMA_VERSION
 
 # Materials Project license labels (builder_meta.license) that may be redistributed
 # under CC BY 4.0. Everything else, including "BY-NC", is excluded.
 ALLOWED_LICENSES = frozenset({"BY-C"})
 
-# Thermo types per UI functional, with the file each one is stored in. The mixed
-# GGA/GGA+U/R2SCAN thermo type is not downloaded: Materials Project mixes the
-# functionals per chemical system, so its entries cannot be pooled into one hull.
+# File of each UI functional, in download order.
+DATA_FILES: Dict[str, str] = {
+    "GGA_GGA_U": "entries_gga_ggau.json.gz",
+    "R2SCAN": "entries_r2scan.json.gz",
+}
+
+# Thermo type and file per UI functional.
 DATASETS: Dict[str, Dict[str, str]] = {
-    "GGA_GGA_U": {"thermo_type": "GGA_GGA+U", "file": "entries_gga_ggau.json.gz"},
-    "R2SCAN": {"thermo_type": "R2SCAN", "file": "entries_r2scan.json.gz"},
+    functional: {"thermo_type": FUNCTIONAL_THERMO_TYPES[functional], "file": file}
+    for functional, file in DATA_FILES.items()
 }
 
 # Data files of functionals that are no longer offered. They are deleted from the output
@@ -182,7 +187,7 @@ def thermo_ids(client: Any, thermo_type: str, chemsys: Optional[List[str]]) -> L
 
     Args:
         client: An open ``MPRester``.
-        thermo_type: e.g. ``"GGA_GGA+U_R2SCAN"``.
+        thermo_type: e.g. ``"GGA_GGA+U"``.
         chemsys: Chemical systems to restrict to, or ``None`` for all materials.
 
     Returns:

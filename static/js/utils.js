@@ -35,16 +35,42 @@ function createIcon(name) {
   return svg;
 }
 
-// Temperature conversion utilities
+// Range and slider step of the finite-temperature model per unit. The kelvin limits match
+// phasecore/tables.py; the Celsius limits are the same temperatures in whole degrees.
+const TEMPERATURE_LIMITS = {
+  K: { min: 300, max: 2000, step: 10 },
+  C: { min: 27, max: 1727, step: 5 }
+};
+
+/**
+ * Convert kelvin to degrees Celsius.
+ * @param {number} k - Temperature in kelvin.
+ * @returns {number} Temperature in degrees Celsius.
+ */
 function kelvinToCelsius(k) {
   return k - 273.15;
 }
 
+/**
+ * Convert degrees Celsius to kelvin.
+ * @param {number} c - Temperature in degrees Celsius.
+ * @returns {number} Temperature in kelvin.
+ */
 function celsiusToKelvin(c) {
   return c + 273.15;
 }
 
-// Validation utilities
+/**
+ * Limit a temperature to the range of the finite-temperature model.
+ * @param {number} value - Temperature in the given unit.
+ * @param {string} unit - Key of TEMPERATURE_LIMITS.
+ * @returns {number} The nearest temperature inside the range.
+ */
+function clampTemperature(value, unit) {
+  const { min, max } = TEMPERATURE_LIMITS[unit];
+  return Math.min(max, Math.max(min, value));
+}
+
 // Separators accepted between formulas: , (ASCII), U+FF0C, U+3001, ; and U+FF1B.
 // Whitespace is NOT a separator; it is rejected inside a formula (see below).
 const FORMULA_SEPARATORS = /[,，、;；]/;
@@ -97,34 +123,28 @@ function parseEnergyCutoff(text, { badInput = false, fallback = 0.2 } = {}) {
   return value;
 }
 
-function validateTemperature(temp, isKelvin = true) {
-  const numTemp = parseInt(temp, 10);
-  
-  if (numTemp === 0) return 0;
-  
-  if (isKelvin) {
-    if (numTemp < 300 || numTemp > 2000) {
-      throw new Error('Temperature must be 0 K or between 300-2000 K');
-    }
-  } else {
-    if (numTemp < 27 || numTemp > 1727) {
-      throw new Error('Temperature must be 0°C or between 27-1727°C');
-    }
-  }
-  
-  return numTemp;
-}
-
-// Format number with precision
+/**
+ * Format a number with fixed decimals.
+ * @param {number|null|undefined} num - Number to format.
+ * @param {number} [precision=4] - Decimal places.
+ * @returns {string} The text, or "N/A" when there is no number.
+ */
 function formatNumber(num, precision = 4) {
   if (num === null || num === undefined) return 'N/A';
   return Number(num).toFixed(precision);
 }
 
-// Clean MP ID for linking
+// Functional suffixes that Materials Project appends to material IDs.
+const FUNCTIONAL_SUFFIX = /-r2SCAN|-GGA\+U|-GGA|-scan|-pbe|-hsesol/gi;
+
+/**
+ * Remove the functional suffix from an entry ID.
+ * @param {string} mpId - Entry ID such as "mp-1234-GGA+U".
+ * @returns {string} The ID without suffix; empty or "Unknown" values are returned as they are.
+ */
 function cleanMpId(mpId) {
   if (!mpId || mpId === 'Unknown') return mpId;
-  return mpId.replace(/-r2SCAN|-GGA\+U|-GGA|-scan|-pbe|-hsesol/gi, '');
+  return mpId.replace(FUNCTIONAL_SUFFIX, '');
 }
 
 /**
@@ -138,10 +158,14 @@ function materialUrl(entryId) {
   return `https://next-gen.materialsproject.org/materials/${cleanId}`;
 }
 
-// Get functional suffix from MP ID
+/**
+ * Read the functional suffix of an entry ID.
+ * @param {string} mpId - Entry ID such as "mp-1234-GGA+U".
+ * @returns {string} The suffix including its hyphen, or an empty string.
+ */
 function getFunctionalSuffix(mpId) {
   if (!mpId || mpId === 'Unknown') return '';
-  const match = mpId.match(/-r2SCAN|-GGA\+U|-GGA|-scan|-pbe|-hsesol/gi);
+  const match = mpId.match(FUNCTIONAL_SUFFIX);
   return match ? match[0] : '';
 }
 

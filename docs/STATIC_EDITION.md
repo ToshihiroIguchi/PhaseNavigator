@@ -115,7 +115,9 @@ To use a specific interpreter, run `.\setup.ps1 -PythonBin python3.13` (Windows)
 `PYTHON_BIN=python3.13 ./setup.sh` (Linux / macOS).
 
 To check the installation, run the test suite with `.\test.ps1` (Windows) or
-`./test.sh` (Linux / macOS).
+`./test.sh` (Linux / macOS). The tests of the browser code also need
+[Node.js](https://nodejs.org/) on PATH and are skipped without it; nothing else in the
+project uses Node.js.
 
 Without the setup script, the equivalent manual commands are:
 
@@ -227,11 +229,14 @@ calculates in about 4 seconds on the first run (tens of milliseconds afterwards)
 
 ### Interruptions and updates
 
-- The manifest is written after each thermo type. Finished thermo types are kept
-  when you run the script again with the same scope and database version;
-  otherwise they are dropped, so snapshots are never mixed.
-- An interrupted thermo type starts over, so downloading them in separate runs
-  (`--functionals GGA_GGA_U`, then `--functionals R2SCAN`) is safer for `--all`.
+- The script downloads every thermo type it is asked for, even one that is already
+  complete. After an interruption, name only the missing one, for example
+  `--functionals R2SCAN`. An interrupted thermo type starts from the beginning.
+- The manifest is written after each thermo type. A finished thermo type that you do
+  not download again is kept when the scope and the database version are the same;
+  otherwise it is dropped, so snapshots are never mixed.
+- For `--all`, separate runs (`--functionals GGA_GGA_U`, then
+  `--functionals R2SCAN`) are safer.
 - To refresh the data later, run the script again; a new database version replaces
   the old files. No rebuild is needed: reload the page.
 
@@ -371,7 +376,7 @@ hidden prompt (a) is the simplest choice in the Command Prompt.
 | `venv\Scripts\python.exe` is not found, or `Virtual environment not found` | The virtual environment has not been created, or the command ran in the wrong folder. Complete Step 1-3 in the project folder |
 | The key prompt shows no characters | This is expected. The input is hidden. Paste the key and press Enter |
 | An authentication or `401` error during the download | The key is incomplete or invalid. Copy it again from the Materials Project page |
-| The download stops with a network error | Check the connection and run the same command again. Finished thermo types are kept |
+| The download stops with a network error | Check the connection and run the command again. If one thermo type was already finished, add `--functionals` with only the missing one; otherwise both are downloaded again |
 | Page text: "The data files are missing" | `static_site/data/manifest.json` does not exist. Run Step 3 |
 | Page text: "If you opened the page as a local file ..." | The page was opened by double-clicking `index.html`. Start the server and use the `http://` address |
 | Page text: "The calculation could not be started" | The browser could not load the worker script. Use `scripts.serve_static`, not another server that sends `.js` as `text/plain`, and reload with `Ctrl+F5` |

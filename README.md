@@ -110,6 +110,9 @@ commit standards) are in [CLAUDE.md](CLAUDE.md). Always use the interpreter insi
 .\test.ps1       # Windows (PowerShell)
 ```
 
+The tests of the browser code need [Node.js](https://nodejs.org/) on PATH and are
+skipped without it.
+
 ## License
 
 This project is licensed under the MIT License; see the [LICENSE](LICENSE) file.

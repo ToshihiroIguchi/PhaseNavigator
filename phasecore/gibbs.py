@@ -68,6 +68,24 @@ def unsupported_elements(elements: Sequence[str]) -> List[str]:
     return sorted(set(elements) - GIBBS_ELEMENTS)
 
 
+def check_elements(elements: Sequence[str]) -> None:
+    """
+    Check that every element has finite-temperature reference data.
+
+    Args:
+        elements: Element symbols.
+
+    Raises:
+        ValueError: With a user-facing message naming the elements without data.
+    """
+    missing = unsupported_elements(elements)
+    if missing:
+        raise ValueError(
+            f"Finite-temperature data is not available for {', '.join(missing)}. "
+            "Use 0 K or remove these elements."
+        )
+
+
 def _interpolate(table: Dict[str, float], temperature: float) -> float:
     """
     Read a tabulated value at a temperature, linearly interpolating between rows.
@@ -213,12 +231,7 @@ def gibbs_entries(entries: Sequence[Entry], temperature: float) -> List[Entry]:
             finite-temperature data, or an elemental reference is missing.
     """
     check_temperature(temperature)
-    missing = unsupported_elements(sorted({el for entry in entries for el in entry.composition}))
-    if missing:
-        raise ValueError(
-            f"Finite-temperature data is not available for {', '.join(missing)}. "
-            "Use 0 K or remove these elements."
-        )
+    check_elements(sorted({el for entry in entries for el in entry.composition}))
 
     references = elemental_references(entries)
     reference_ids = {id(entry) for entry in references.values()}

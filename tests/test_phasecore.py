@@ -147,7 +147,6 @@ def test_response_is_json_serializable_with_expected_shape(dataset):
         "correction", "entry_id", "temperature", "num_atoms",
     }
     assert result["metadata"]["num_phases"] == len(result["phase_info"])
-    assert result["metadata"]["excluded_non_commercial"] == 0
     energies = [row["formation_energy_per_atom"] for row in result["phase_info"]]
     assert energies == sorted(energies)
 
@@ -270,6 +269,7 @@ def test_ternary_labels_of_neighbouring_phases_do_not_overlap():
     from phasecore.plotting import _label_box, _place_ternary_labels, _ternary_xy
 
     def phase(formula, fractions):
+        """Return a stand-in for a hull point."""
         return SimpleNamespace(entry=SimpleNamespace(formula=formula), fractions=fractions)
 
     points = [

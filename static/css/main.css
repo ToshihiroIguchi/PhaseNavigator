@@ -1,9 +1,5 @@
 /* CSS Variables */
 :root {
-  --primary-50: #eff6ff;
-  --primary-100: #dbeafe;
-  --primary-200: #bfdbfe;
-  --primary-300: #93c5fd;
   --primary-500: #3b82f6;
   --primary-600: #2563eb;
   --primary-700: #1d4ed8;
@@ -18,7 +14,6 @@
   --gray-800: #1e293b;
   --gray-900: #0f172a;
   --green-700: #047857;
-  --amber-500: #f59e0b;
   --red-600: #dc2626;
   --red-50: #fef2f2;
   --red-200: #fecaca;

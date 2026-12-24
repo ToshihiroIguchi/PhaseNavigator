@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from phasecore.plotting import htmlify
+from phasecore.tables import MAX_GIBBS_TEMPERATURE, MIN_GIBBS_TEMPERATURE
 
 UTILS_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "utils.js"
 PINS_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "pins.js"
@@ -90,6 +91,24 @@ def test_invalid_energy_cutoff_is_reported(node, call):
     """Malformed input raises an error instead of silently becoming the default."""
     expression = f"(() => {{ try {{ {call}; return 'no error'; }} catch (e) {{ return e.message; }} }})()"
     assert "Energy cutoff must be a number" in run_utils(node, expression)
+
+
+def test_temperature_limits_match_the_calculation_core(node):
+    """The form allows exactly the range of the Gibbs model, in kelvin and in degrees Celsius."""
+    limits = run_utils(node, "TEMPERATURE_LIMITS")
+
+    assert (limits["K"]["min"], limits["K"]["max"]) == (MIN_GIBBS_TEMPERATURE, MAX_GIBBS_TEMPERATURE)
+    for bound in ("min", "max"):
+        assert round(limits["C"][bound] + 273.15) == limits["K"][bound]
+
+
+@pytest.mark.parametrize(
+    "value,unit,expected",
+    [(1000, "K", 1000), (1, "K", 300), (9999, "K", 2000), (0, "C", 27), (1800, "C", 1727)],
+)
+def test_temperature_is_limited_to_the_range_of_its_unit(node, value, unit, expected):
+    """Values outside the range become the nearest limit."""
+    assert run_utils(node, f"clampTemperature({value}, {json.dumps(unit)})") == expected
 
 
 def test_form_reads_the_energy_cutoff_through_the_helper():

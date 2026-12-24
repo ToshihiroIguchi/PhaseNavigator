@@ -2,7 +2,7 @@
 
 Binary systems get a formation-energy hull, ternary systems a triangular composition
 diagram and quaternary systems a tetrahedron. The styling follows the figures that
-pymatgen's ``PDPlotter`` draws for the server version: black tie lines, green stable
+pymatgen's ``PDPlotter`` draws: black tie lines, green stable
 phases and diamonds coloured by energy above hull for unstable phases.
 """
 from __future__ import annotations
@@ -211,12 +211,30 @@ def build_figure(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
 
 
 def _binary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
-    """Formation energy against the fraction of the second terminal."""
+    """
+    Draw the formation energy against the fraction of the second terminal.
+
+    Args:
+        hull: The phase diagram.
+        cutoff: Unstable phases up to this energy above hull (eV/atom) are drawn.
+
+    Returns:
+        A dict with the ``data`` and ``layout`` of the figure.
+    """
     stable = sorted(hull.stable_points, key=lambda p: float(p.fractions[1]))
     above_stable = np.zeros(len(stable))
     unstable, above = _unstable(hull, cutoff)
 
     def xy(points: Sequence[Point]) -> Tuple[List[float], List[float]]:
+        """
+        Locate phases in the binary diagram.
+
+        Args:
+            points: Phases of the diagram.
+
+        Returns:
+            The fractions of the second terminal and the formation energies (eV/atom).
+        """
         return (
             [float(p.fractions[1]) for p in points],
             [hull.formation_energy_per_atom(p) for p in points],
@@ -409,11 +427,29 @@ def _place_ternary_labels(
 
 
 def _ternary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
-    """Triangular composition diagram."""
+    """
+    Draw the triangular composition diagram.
+
+    Args:
+        hull: The phase diagram.
+        cutoff: Unstable phases up to this energy above hull (eV/atom) are drawn.
+
+    Returns:
+        A dict with the ``data`` and ``layout`` of the figure.
+    """
     unstable, above = _unstable(hull, cutoff)
     stable = hull.stable_points
 
     def abc(points: Sequence[Point]) -> Dict[str, List[float]]:
+        """
+        Locate phases in the ternary diagram.
+
+        Args:
+            points: Phases of the diagram.
+
+        Returns:
+            The ``a``, ``b`` and ``c`` coordinates of a Plotly trace.
+        """
         return {
             "a": [float(p.fractions[0]) for p in points],
             "b": [float(p.fractions[1]) for p in points],
@@ -463,15 +499,42 @@ def _ternary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
 
 
 def _quaternary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
-    """Tetrahedron with the terminals at its corners."""
+    """
+    Draw the tetrahedron with the terminals at its corners.
+
+    Args:
+        hull: The phase diagram.
+        cutoff: Unstable phases up to this energy above hull (eV/atom) are drawn.
+
+    Returns:
+        A dict with the ``data`` and ``layout`` of the figure.
+    """
     unstable, above = _unstable(hull, cutoff)
     stable = hull.stable_points
 
     def xyz(points: Sequence[Point]) -> Dict[str, List[float]]:
+        """
+        Locate phases in the tetrahedron.
+
+        Args:
+            points: Phases of the diagram.
+
+        Returns:
+            The ``x``, ``y`` and ``z`` coordinates of a Plotly trace.
+        """
         coords = np.array([p.fractions for p in points]).reshape(-1, 4) @ _TETRAHEDRON
         return {"x": coords[:, 0].tolist(), "y": coords[:, 1].tolist(), "z": coords[:, 2].tolist()}
 
     def segments(pairs: Sequence[Tuple[np.ndarray, np.ndarray]]) -> Dict[str, List[Optional[float]]]:
+        """
+        Turn pairs of end points into separate line segments.
+
+        Args:
+            pairs: End points in Cartesian coordinates.
+
+        Returns:
+            The ``x``, ``y`` and ``z`` coordinates, with ``None`` after each segment.
+        """
         out: Dict[str, List[Optional[float]]] = {"x": [], "y": [], "z": []}
         for first, second in pairs:
             for axis, key in enumerate(("x", "y", "z")):

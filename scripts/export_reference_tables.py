@@ -4,7 +4,7 @@ The finite-temperature (Gibbs) model needs three small tables that ship with
 pymatgen: elemental Gibbs energies, experimental NIST-JANAF gas data, and atomic
 masses. They are copied into ``phasecore/data`` so that the browser build does not
 depend on pymatgen. Re-run this script after upgrading pymatgen and commit the
-result; ``tests/test_phasecore_tables.py`` checks that the copies stay in sync.
+result; ``tests/test_static_data.py`` checks that the copies stay in sync.
 
 Usage (from the repository root, inside the project virtual environment)::
 
