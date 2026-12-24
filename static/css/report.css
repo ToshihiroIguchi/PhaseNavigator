@@ -1,0 +1,109 @@
+/* ---------- Printable report (see static/js/report.js) ---------- */
+.report {
+  display: none;
+}
+
+/* Plotly needs a rendered element to draw in, so this one is moved off the page, not hidden */
+.report-stage {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body.printing-report {
+    padding: 0;
+    font-size: 10pt;
+  }
+
+  body.printing-report > :not(#report) {
+    display: none !important;
+  }
+
+  body.printing-report > #report {
+    display: block;
+  }
+
+  .report h1 {
+    font-size: 16pt;
+  }
+
+  .report h2 {
+    margin: 5mm 0 2mm;
+    font-size: 12pt;
+    break-after: avoid;
+  }
+
+  .report-system {
+    font-size: 13pt;
+    font-weight: 600;
+  }
+
+  .report-date {
+    margin-bottom: 3mm;
+    color: var(--gray-600);
+    font-size: 9pt;
+  }
+
+  .report sub {
+    line-height: 0;
+  }
+
+  .report .phase-summary {
+    margin: 0;
+    padding: 2mm 0;
+    border-top: 1px solid var(--gray-300);
+    border-bottom: 1px solid var(--gray-300);
+    font-size: 9pt;
+  }
+
+  .report figure {
+    margin-top: 3mm;
+    break-inside: avoid;
+  }
+
+  .report figure img {
+    display: block;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+
+  .report figcaption {
+    color: var(--gray-600);
+    font-size: 8.5pt;
+    text-align: center;
+  }
+
+  /* The header row is repeated on every page; rows are never split */
+  .report .phase-table tr {
+    break-inside: avoid;
+  }
+
+  .report .phase-table th,
+  .report .phase-table td {
+    padding: 1mm 2mm;
+    font-size: 8.5pt;
+  }
+
+  .report ul {
+    padding-left: 5mm;
+    font-size: 9pt;
+  }
+
+  .report-credits {
+    color: var(--gray-700);
+    font-size: 8pt;
+  }
+
+  .report-credits a {
+    color: var(--primary-700);
+  }
+
+  .report-credits p + p {
+    margin-top: 1.5mm;
+  }
+}

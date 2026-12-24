@@ -242,7 +242,7 @@ def _binary(hull: CompoundHull, cutoff: float) -> Dict[str, Any]:
         {
             "xaxis": {"title": {"text": "Composition"}, "range": [-0.08, 1.08], "zeroline": False,
                       "tickvals": [0, 1], "ticktext": labels, "showgrid": False},
-            "yaxis": {"title": {"text": "Formation energy (eV/atom)"}, "zeroline": True,
+            "yaxis": {"title": {"text": "Formation energy (eV/atom)"}, "zeroline": True, "automargin": True,
                       "gridcolor": "rgba(0,0,0,0.08)"},
         }
     )

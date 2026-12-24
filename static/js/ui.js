@@ -8,6 +8,8 @@ class UIManager {
     this.statusTimer = null;
     this.elements = this.initializeElements();
     this.pinBoard = new PinBoard(this.elements.plotDiv, this.elements.plotTools, this.elements.clearPinsBtn);
+    this.reportPrinter = new ReportPrinter(this.elements.report, this.elements.plotDiv, this.pinBoard);
+    this.displayedResult = null; // formulas and metadata of the diagram on the screen
     this.initializeEventListeners();
     this.initializeTemperatureControls();
     this.initializeEngine();
@@ -38,6 +40,8 @@ class UIManager {
       plotDiv: document.getElementById('plot'),
       plotTools: document.getElementById('plot-tools'),
       clearPinsBtn: document.getElementById('clear-pins'),
+      printReportBtn: document.getElementById('print-report'),
+      report: document.getElementById('report'),
       messageBox: document.getElementById('message'),
       statusBox: document.getElementById('status'),
       statusText: document.getElementById('status-text'),
@@ -63,6 +67,7 @@ class UIManager {
   initializeEventListeners() {
     // Form submission
     this.elements.submitBtn.addEventListener('click', () => this.handleSubmit());
+    this.elements.printReportBtn.addEventListener('click', () => this.handlePrintReport());
     
     // Temperature controls
     this.elements.tempToggle.addEventListener('change', () => this.updateTemperatureControls());
@@ -313,6 +318,7 @@ class UIManager {
     this.elements.submitText.hidden = isLoading;
     this.elements.submitLoading.hidden = !isLoading;
     this.elements.submitBtn.disabled = isLoading;
+    this.elements.printReportBtn.disabled = isLoading || !this.displayedResult;
     this.elements.submitBtn.setAttribute('aria-busy', String(isLoading));
   }
 
@@ -396,11 +402,7 @@ class UIManager {
    */
   createFormulaCell(formula) {
     const td = this.createCell('', 'formula-cell');
-    splitFormula(formula).forEach(({ text, subscript }) => {
-      const node = document.createElement(subscript ? 'sub' : 'span');
-      node.textContent = text;
-      td.append(node);
-    });
+    td.append(...formulaNodes(formula));
     return td;
   }
 
@@ -563,6 +565,8 @@ class UIManager {
       this.elements.emptyState.hidden = true;
       // The container must be visible before Plotly measures it.
       this.elements.plotDiv.hidden = false;
+      // If drawing fails half way, no report may combine the new figure with the old result.
+      this.displayedResult = null;
       Plotly.purge(this.elements.plotDiv);
       await Plotly.newPlot(this.elements.plotDiv, plotData.data, plotData.layout, {
         responsive: true,
@@ -577,12 +581,31 @@ class UIManager {
       } else {
         this.hidePhaseInfo();
       }
+      this.displayedResult = { formulas, metadata };
     } catch (error) {
       console.error('Error generating phase diagram:', error);
       this.showError(error.message || 'An error occurred while generating the phase diagram');
     } finally {
       this.hideStatus();
       this.setLoadingState(false);
+    }
+  }
+
+  /**
+   * Open the print dialog with a report of the displayed result. The form may have been edited
+   * since then, so its current values are not used.
+   */
+  async handlePrintReport() {
+    if (this.isSubmitting || !this.displayedResult) return;
+    this.clearMessage();
+    this.elements.printReportBtn.disabled = true;
+    try {
+      await this.reportPrinter.print(this.displayedResult.formulas, this.displayedResult.metadata);
+    } catch (error) {
+      console.error('Error creating the report:', error);
+      this.showError('The report could not be created. Reload the page and try again.');
+    } finally {
+      this.elements.printReportBtn.disabled = this.isSubmitting || !this.displayedResult;
     }
   }
 }

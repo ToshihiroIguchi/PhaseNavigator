@@ -204,14 +204,15 @@ class PinBoard {
    * Locate a pinned phase in the coordinates of its annotation.
    * @param {Object} trace - Plotly trace of the phase.
    * @param {number} index - Index of the phase in the trace.
+   * @param {HTMLElement} plotDiv - Plotly container the annotation is for.
    * @returns {Object|null} Position keys of the annotation, or null when it is out of view.
    */
-  position(trace, index) {
+  position(trace, index, plotDiv) {
     if (trace.type === 'scatter3d') {
       return { x: trace.x[index], y: trace.y[index], z: trace.z[index], ax: 70, ay: -60 };
     }
     if (trace.type === 'scatterternary') {
-      const { _size: size, ternary } = this.plotDiv._fullLayout;
+      const { _size: size, ternary } = plotDiv._fullLayout;
       const minimums = [ternary.aaxis.min, ternary.baxis.min, ternary.caxis.min];
       const fractions = [trace.a[index], trace.b[index], trace.c[index]];
       const paper = ternaryToPaper(fractions, minimums, size.w, size.h);
@@ -223,7 +224,7 @@ class PinBoard {
         : { ax: onRight ? -90 : 90, ay: paper.y > 0.7 ? 50 : -50 };
       return { ...paper, xref: 'paper', yref: 'paper', ...offset };
     }
-    const { xaxis, yaxis } = this.plotDiv._fullLayout;
+    const { xaxis, yaxis } = plotDiv._fullLayout;
     const [x, y] = [trace.x[index], trace.y[index]];
     const across = (x - xaxis.range[0]) / (xaxis.range[1] - xaxis.range[0]);
     const up = (y - yaxis.range[0]) / (yaxis.range[1] - yaxis.range[0]);
@@ -233,12 +234,13 @@ class PinBoard {
   /**
    * Build the annotation of one pin.
    * @param {{curveNumber: number, pointNumber: number}} pin - The pinned phase.
+   * @param {HTMLElement} plotDiv - Plotly container the annotation is for.
    * @returns {Object|null} A Plotly annotation, or null when the phase is not visible.
    */
-  annotation({ curveNumber, pointNumber }) {
-    const trace = this.plotDiv.data[curveNumber];
+  annotation({ curveNumber, pointNumber }, plotDiv) {
+    const trace = plotDiv.data[curveNumber];
     if (trace.visible === 'legendonly') return null;
-    const position = this.position(trace, pointNumber);
+    const position = this.position(trace, pointNumber, plotDiv);
     return position && {
       ...position,
       text: linkEntryId(trace.hovertext[pointNumber], trace.customdata[pointNumber]),
@@ -258,10 +260,31 @@ class PinBoard {
   /** Redraw the pins when they, or their positions, have changed. */
   draw() {
     this.clearButton.hidden = this.pins.size === 0;
-    const annotations = Array.from(this.pins.values(), (pin) => this.annotation(pin)).filter(Boolean);
+    const annotations = Array.from(this.pins.values(), (pin) => this.annotation(pin, this.plotDiv)).filter(Boolean);
     const next = JSON.stringify(annotations);
     if (next === this.drawn) return; // also ends the loop relayout -> plotly_afterplot -> draw
     this.drawn = next;
-    Plotly.relayout(this.plotDiv, { [this.is3d() ? 'scene.annotations' : 'annotations']: annotations });
+    this.setAnnotations(this.plotDiv, annotations);
+  }
+
+  /**
+   * Draw pins on another copy of the diagram, placed for the size of that copy.
+   * @param {HTMLElement} plotDiv - Plotly container of the copy.
+   * @param {Array<{curveNumber: number, pointNumber: number}>} pins - Phases to pin.
+   * @returns {Promise<void>} Resolves once the pins are drawn.
+   */
+  async drawOn(plotDiv, pins) {
+    const annotations = pins.map((pin) => this.annotation(pin, plotDiv)).filter(Boolean);
+    if (annotations.length > 0) await this.setAnnotations(plotDiv, annotations);
+  }
+
+  /**
+   * Replace the annotations of a diagram.
+   * @param {HTMLElement} plotDiv - Plotly container.
+   * @param {Object[]} annotations - Plotly annotations.
+   * @returns {Promise<HTMLElement>} Resolves once they are drawn.
+   */
+  setAnnotations(plotDiv, annotations) {
+    return Plotly.relayout(plotDiv, { [plotDiv.layout.scene ? 'scene.annotations' : 'annotations']: annotations });
   }
 }
