@@ -392,7 +392,13 @@ input::placeholder {
   display: none;
 }
 
-#clear-pins {
+.plot-actions {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
+.plot-actions button {
   flex: none;
   padding: 0.25rem 0.625rem;
   color: var(--gray-700);
@@ -403,8 +409,13 @@ input::placeholder {
   cursor: pointer;
 }
 
-#clear-pins:hover {
+.plot-actions button:hover:not(:disabled) {
   background: var(--gray-100);
+}
+
+.plot-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 #plot {

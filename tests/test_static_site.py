@@ -52,7 +52,7 @@ def test_page_uses_relative_assets_and_a_pinned_pyodide(built):
     assert f'data-pyodide-sri="{site.PYODIDE_SRI}"' in html
     assert 'data-worker-url="static/js/calc_worker.js' in html
     assert "pyodide.js" not in html  # the page itself does not load the loader
-    for name in ("utils.js", "static_engine.js", "calc_worker.js", "pins.js", "ui.js"):
+    for name in ("utils.js", "static_engine.js", "calc_worker.js", "pins.js", "report.js", "ui.js"):
         assert (built[0] / "static" / "js" / name).is_file()
     assert not (built[0] / "static" / "js" / "api.js").exists()  # no server to call
     assert (built[0] / "vendor" / "plotly.min.js").stat().st_size > 1_000_000
@@ -186,3 +186,18 @@ def test_site_name_is_one_word_and_not_translated(built):
     assert '<h1 class="notranslate" translate="no">PhaseNavigator</h1>' in html
     # The icon is decorative: alternative text would be translated and repeat the heading.
     assert re.search(r'<img src="static/icon\.png[^"]*" alt=""', html)
+
+
+def test_report_template_has_every_slot_that_the_script_fills(built):
+    """The printable report and its button are on the page, and script and template agree."""
+    html = (built[0] / "index.html").read_text(encoding="utf-8")
+    script = (built[0] / "static" / "js" / "report.js").read_text(encoding="utf-8")
+
+    slots = set(re.findall(r"this\.slot\('(\w+)'\)", script))
+    assert slots == set(re.findall(r'data-report="(\w+)"', html)) and slots
+    for element_id in ("report", "print-report", "model-limits", "temp-hint", "r2scan-note", "phase-summary"):
+        assert html.count(f'id="{element_id}"') == 1
+    assert 'href="static/css/report.css' in html
+    assert 'id="report" class="report">' in html  # aria-hidden would remove the PDF structure tags
+    # The section must be a direct child of <body>: the print style hides all of its siblings.
+    assert re.search(r"</footer>\s*<!--[^>]*-->\s*<section id=\"report\"", html)

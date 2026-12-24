@@ -23,7 +23,11 @@
 
     <div id="plot-tools" class="plot-tools" hidden>
       <span>Click a phase to pin its details; click it again to unpin.</span>
-      <button type="button" id="clear-pins" title="Remove all pins (Esc)" hidden>Clear pins</button>
+      <span class="plot-actions">
+        <button type="button" id="clear-pins" title="Remove all pins (Esc)" hidden>Clear pins</button>
+        <button type="button" id="print-report"
+                title="Opens the print dialog. Choose &quot;Save as PDF&quot; as the printer to get a file.">Print / save report as PDF</button>
+      </span>
     </div>
     <div id="plot" class="notranslate" translate="no" hidden></div>
     {% include "components/phase_table.html" %}
@@ -56,4 +60,6 @@
     <a href="https://github.com/ToshihiroIguchi/PhaseNavigator/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.
   </p>
 </footer>
+
+{% include "components/report.html" %}
 {% endblock %}

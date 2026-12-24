@@ -187,3 +187,16 @@ function splitFormula(formula) {
     .filter((text) => text !== '')
     .map((text) => ({ text, subscript: /^\d/.test(text) }));
 }
+
+/**
+ * Create the page elements of a formula, with real <sub> elements for the numbers.
+ * @param {string} formula - Formula such as "Fe2O3".
+ * @returns {HTMLElement[]} The elements in order.
+ */
+function formulaNodes(formula) {
+  return splitFormula(formula).map(({ text, subscript }) => {
+    const node = document.createElement(subscript ? 'sub' : 'span');
+    node.textContent = text;
+    return node;
+  });
+}

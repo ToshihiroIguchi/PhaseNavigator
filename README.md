@@ -29,6 +29,8 @@ application server.
 - **Functional choice**: GGA/GGA+U or R2SCAN data
 - **Interactive plots**: Plotly diagrams with zoom, pan, rotation, and hover details;
   click phases to pin their details (with Materials Project links) and compare them
+- **PDF report**: one button opens the print dialog with a report (conditions, diagram
+  with the current view and pins, stable phases, citations) to save as a PDF
 - **Simple hosting**: any static web server works; a standard-library server for
   local and LAN use is included
 
@@ -68,6 +70,9 @@ LAN, and troubleshooting, is in [docs/STATIC_EDITION.md](docs/STATIC_EDITION.md)
    cutoff for unstable phases (default 0.2 eV/atom), and functional.
 3. **Generate the diagram** and explore it interactively. The first calculation
    loads Pyodide (about 30 MB, cached by the browser afterwards).
+4. **Save a report**: choose **Print / save report as PDF** above the diagram, then
+   "Save as PDF" as the printer in the browser's print dialog. The diagram is redrawn
+   at a fixed size, with the current zoom, rotation, legend selection, and pins.
 
 Example inputs: `Li2O, CoO2, MnO2` (battery materials), `BaO, TiO2, SiO2`
 (ceramics), `CdTe, CdS, ZnS` (photovoltaics).

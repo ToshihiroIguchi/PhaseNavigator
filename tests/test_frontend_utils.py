@@ -16,6 +16,7 @@ from phasecore.plotting import htmlify
 
 UTILS_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "utils.js"
 PINS_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "pins.js"
+REPORT_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "report.js"
 UI_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "ui.js"
 
 NODE = shutil.which("node")
@@ -42,7 +43,7 @@ def node() -> str:
 
 def run_utils(node: str, expression: str):
     """
-    Evaluate a JavaScript expression with the functions of utils.js and pins.js in scope.
+    Evaluate a JavaScript expression with the functions of utils.js, pins.js and report.js in scope.
 
     Args:
         node: Path of the Node.js executable.
@@ -57,11 +58,11 @@ def run_utils(node: str, expression: str):
     script = (
         "const fs = require('fs'); const vm = require('vm');"
         "const ctx = vm.createContext({});"
-        "for (const file of process.argv.slice(1, 3)) vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);"
-        "process.stdout.write(JSON.stringify(vm.runInContext(process.argv[3], ctx)));"
+        "for (const file of process.argv.slice(1, 4)) vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);"
+        "process.stdout.write(JSON.stringify(vm.runInContext(process.argv[4], ctx)));"
     )
     result = subprocess.run(
-        [node, "-e", script, str(UTILS_JS), str(PINS_JS), expression],
+        [node, "-e", script, str(UTILS_JS), str(PINS_JS), str(REPORT_JS), expression],
         capture_output=True, text=True, check=True, timeout=30,
     )
     return json.loads(result.stdout)
@@ -280,3 +281,110 @@ def test_table_subscripts_match_the_diagram_labels(node, formula):
     parts = run_utils(node, f"splitFormula({json.dumps(formula)})")
 
     assert "".join(f"<sub>{p['text']}</sub>" if p["subscript"] else p["text"] for p in parts) == htmlify(formula)
+
+
+@pytest.mark.parametrize(
+    "formulas,temperature,expected",
+    [
+        (["Fe2O3", "Al2O3"], 0, "PhaseNavigator_Fe2O3-Al2O3_0K_GGA_GGA_U"),
+        (["Ca(OH)2", "Li0.5CoO2"], 1000, "PhaseNavigator_Ca(OH)2-Li0.5CoO2_1000K_GGA_GGA_U"),
+        (["a/b", 'c:"d'], 300, "PhaseNavigator_a-b-c-d_300K_GGA_GGA_U"),
+    ],
+)
+def test_report_file_name(node, formulas, temperature, expected):
+    """The suggested name describes the result and has no characters that file systems reject."""
+    metadata = json.dumps({"temperature": temperature, "functional": "GGA_GGA_U"})
+    assert run_utils(node, f"reportFileName({json.dumps(formulas)}, {metadata})") == expected
+
+
+@pytest.mark.parametrize("layout", ["{}", "{ ternary: {} }", "{ scene: {} }"])
+def test_report_figure_fits_an_a4_page(node, layout):
+    """The figure is as wide as the text and leaves room for the header on an A4 page."""
+    size = run_utils(node, f"reportFigureSize({layout})")
+    assert size["width"] == 700 and 400 <= size["height"] <= 700
+
+
+def test_pins_are_placed_for_the_size_of_the_report(node):
+    """A pin drawn on a copy uses the size of the copy, not that of the diagram on the screen."""
+    expression = """
+    (() => {
+      const drawn = [];
+      globalThis.Plotly = { relayout: (div, update) => drawn.push(update) };
+      const plot = (w, h) => ({
+        layout: { ternary: {} },
+        data: [{ type: 'scatterternary', a: [0], b: [0], c: [1], hovertext: ['A'], customdata: ['x'] }],
+        _fullLayout: {
+          _size: { w, h, l: 0, r: 0 },
+          ternary: { aaxis: { min: 0 }, baxis: { min: 0 }, caxis: { min: 0 } }
+        }
+      });
+      const board = Object.create(PinBoard.prototype);
+      board.plotDiv = plot(200, 100);
+      board.drawOn(plot(100, 200), [{ curveNumber: 0, pointNumber: 0 }]);
+      return drawn[0].annotations[0].x;
+    })()
+    """
+    assert run_utils(node, expression) == pytest.approx(1.0)
+
+
+def test_report_uses_the_displayed_result_not_the_form():
+    """The form may have been edited since the diagram was drawn."""
+    source = UI_JS.read_text(encoding="utf-8")
+
+    assert "this.displayedResult = { formulas, metadata };" in source
+    assert "print(this.displayedResult.formulas, this.displayedResult.metadata)" in source
+
+
+# A ReportPrinter whose figure and text are stubbed, on a page that records its listeners.
+REPORT_PRINTER = """
+(() => {
+  const listeners = {};
+  const classes = new Set();
+  globalThis.window = {
+    addEventListener: (type, handler) => { listeners[type] = handler; },
+    removeEventListener: (type, handler) => { if (listeners[type] === handler) delete listeners[type]; },
+    print: () => { %s }
+  };
+  globalThis.document = {
+    title: 'Page',
+    body: { classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) } }
+  };
+  const printer = new ReportPrinter({}, {}, {});
+  // Run print() synchronously: await is dropped, and the drawing steps are replaced.
+  printer.copyFigure = () => ({});
+  printer.fillText = () => {};
+  printer.slot = () => ({ decode() {} });
+  printer.drawFigure = () => '';
+  const print = eval('(function ' + printer.print.toString().replace('async ', '').replace(/await /g, '') + ')');
+  const state = () => [document.title, classes.has('printing-report'), Object.keys(listeners).length];
+  const states = [];
+  try { print.call(printer, ['FeO', 'MgO'], { temperature: 0, functional: 'R2SCAN' }); } catch (e) { states.push(e.message); }
+  states.push(state());
+  if (listeners.afterprint) listeners.afterprint();
+  states.push(state());
+  if (listeners.pointermove) listeners.pointermove();
+  states.push(state());
+  return states;
+})()
+"""
+
+
+def test_report_stays_until_the_user_returns_to_the_page(node):
+    """An early afterprint event (mobile browsers) must not swap the report for the normal page."""
+    printing = ["PhaseNavigator_FeO-MgO_0K_R2SCAN", True, 3]
+    assert run_utils(node, REPORT_PRINTER % "") == [printing, printing, ["Page", False, 0]]
+
+
+def test_report_is_closed_when_the_browser_refuses_to_print(node):
+    """A failing window.print() leaves neither the report nor its title behind."""
+    normal = ["Page", False, 0]
+    assert run_utils(node, REPORT_PRINTER % "throw new Error('blocked');") == ["blocked", normal, normal, normal]
+
+
+def test_failed_drawing_leaves_no_result_to_report():
+    """The old result is forgotten before the plot is replaced, and the button needs a result."""
+    source = UI_JS.read_text(encoding="utf-8")
+
+    forgotten = source.index("this.displayedResult = null;\n      Plotly.purge(")
+    assert forgotten < source.index("this.displayedResult = { formulas, metadata };")
+    assert source.count("|| !this.displayedResult;") == 2
