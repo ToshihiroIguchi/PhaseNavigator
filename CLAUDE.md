@@ -47,9 +47,13 @@ Guidance for Claude Code (and any AI assistant) working in this repository.
 ## 2. Coding Standards & Code Quality
 
 - **Python**: follow PEP 8. Use type hints actively for readability and maintainability.
-- **JavaScript**: modern ES6+, no global variables, modular and clean function separation.
-- **Comments and docstrings**: every function and class needs an English docstring
-  describing parameters, return types, and raised exceptions.
+- **JavaScript**: modern ES6+ with clean function separation. The page files are
+  classic scripts loaded in order by `templates/base.html`; they share top-level
+  functions and classes, so do not add `import`/`export` to them. Avoid new mutable
+  global state.
+- **Comments and docstrings**: every function and class needs an English docstring.
+  Describe parameters, return values, and raised exceptions where they apply; a
+  one-line summary is enough for tests and simple properties.
 
 ## 3. Testing & Quality Assurance
 
@@ -68,7 +72,9 @@ Guidance for Claude Code (and any AI assistant) working in this repository.
 
 - Commit messages: English, `Conventional Commits` format
   (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
-- Never commit `venv/`, `.env`, log files, or build artifacts.
+- Work on a branch named `<type>/<short-description>` (for example
+  `fix/energy-cutoff`) and merge it into `main` through a pull request.
+- Never commit `venv/`, `.env`, `static_site/`, log files, or other build artifacts.
 
 ## 6. Technical Constraints & Architecture
 
@@ -78,6 +84,10 @@ Guidance for Claude Code (and any AI assistant) working in this repository.
   server and no API key for the people who use the site.
 - **Frontend**: do not introduce external CSS frameworks (e.g. TailwindCSS) unless
   requested. Keep the existing Vanilla CSS single-page application architecture.
+- **Cache busting**: when you change a file in `static/css/` or `static/js/`, bump its
+  `?v=` number in `templates/base.html` (including `calc_worker.js` in `data-worker-url`).
+- **Pyodide**: update `PYODIDE_VERSION` and `PYODIDE_SRI` in
+  `scripts/build_static_site.py` together, then run a calculation in a browser.
 - **Materials Project API key**: only `scripts/build_static_data.py` uses a key, to
   download the data once. Read it only from an environment variable or a file
   outside the repository (or a hidden interactive prompt), never from a
